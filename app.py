@@ -771,8 +771,8 @@ def word_lookup():
 
 
 # ------------------------------------------------------------------ ask guide
-STOP_EN = set("what does the bible say about is are was were do did a an the of to in on for and or i me my we you it this that with from by at as be been has have had not no yes can could should would shall will may might must let lets tell me show give".split())
-STOP_ES = set("qué que dice la biblia sobre es son era fue de del en y o un una el los las a con por para mi me nos se su al lo como cuando donde quien quienes está están hay ser no sí di dime muestra".split())
+STOP_EN = set("what does the bible say about is are was were do did a an the of to in on for and or i me my we you it this that with from by at as be been has have had not no yes can could should would shall will may might must let lets tell me show give if so up us he she am an".split())
+STOP_ES = set("qué que dice la biblia sobre es son era fue de del en y o un una el los las a con por para mi me nos se su al lo como cuando donde quien quienes está están hay ser no sí di dime muestra si tu ya".split())
 
 # The answer-assembly rules for the AI guide. The model may ONLY use the
 # verses and Strong's entries retrieved from the local data files and passed
@@ -791,7 +791,7 @@ Follow these rules exactly:
 def retrieve(question, lang, limit=5):
     stops = STOP_ES if lang == "es" else STOP_EN
     qwords = [word_key(w) for w in question.split()]
-    qwords = [w for w in qwords if len(w) > 2 and w not in stops]
+    qwords = [w for w in qwords if len(w) >= 2 and w not in stops]
     if not qwords:
         return []
     uniq = list(set(qwords))
@@ -812,11 +812,13 @@ def ask_ai(question, lang, hits):
     key = os.environ.get("OPENAI_API_KEY")
     if not key or not hits:
         return None
+    bible_name = "Reina-Valera 1909" if lang == "es" else "KJV"
+    bible_tag = "RV1909" if lang == "es" else "KJV"
     verses_block = "\n".join(
-        f"{ref_label('en', bi, ci, vi)} (KJV): {text}" for _s, bi, ci, vi, text in hits)
+        f"{ref_label(lang, bi, ci, vi)} ({bible_tag}): {text}" for _s, bi, ci, vi, text in hits)
     strong_nums = []
     for _s, bi, ci, vi, _text in hits:
-        for _w, s in get_segments("en", bi, ci, vi) or []:
+        for _w, s in get_segments(lang, bi, ci, vi) or []:
             n = norm_strong(s) if s else None
             if n and n not in strong_nums:
                 strong_nums.append(n)
@@ -825,7 +827,7 @@ def ask_ai(question, lang, hits):
         e = strong_entry(n) or {}
         strong_block += (f"{n}: {e.get('lemma', '')} ({e.get('translit', '')}) — "
                          f"KJV: {e.get('kjv_def', '')} — Strong's: {e.get('strongs_def', '')}\n")
-    user = (f"Question: {question}\n\nBible verses (KJV) retrieved for this question:\n"
+    user = (f"Question: {question}\n\nBible verses ({bible_name}) retrieved for this question:\n"
             f"{verses_block}\n\nStrong's Concordance entries for key words in those verses:\n"
             f"{strong_block}")
     payload = {
@@ -860,7 +862,7 @@ def ask():
         t = UI[lang]
     body = f"""
     <div class="card"><h2>{t['ask_title']}</h2><p>{t['ask_intro']}</p>
-    <form action="/ask" method="post">
+    <form action="/ask?lang={lang}" method="post">
       <input type="hidden" name="lang" value="{lang}">
       <input type="text" name="q" value="{html.escape(q)}" placeholder="{t['ask_ph']}">
       <button class="btn" type="submit">{t['ask_btn']}</button>
