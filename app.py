@@ -211,6 +211,7 @@ UI = {
         "disclaimer": "The Truth teaches from the King James Bible and Strong's Concordance. It does not replace your church or your pastor.",
         "home": "Home", "chapters": "chapters",
         "contact": "Questions or help? Write to us:",
+        "privacy": "Privacy Policy", "terms": "Terms of Service",
     },
     "es": {
         "tagline": "Tu palabra es verdad. — Juan 17:17",
@@ -261,6 +262,7 @@ UI = {
         "disclaimer": "The Truth enseña de la Biblia King James y la Concordancia de Strong. No reemplaza a tu iglesia ni a tu pastor.",
         "home": "Inicio", "chapters": "capítulos",
         "contact": "¿Preguntas o ayuda? Escríbenos:",
+        "privacy": "Política de Privacidad", "terms": "Términos del Servicio",
     },
 }
 
@@ -331,7 +333,8 @@ BASE_TMPL = """<!DOCTYPE html>
 </header>
 <main>{{ body|safe }}</main>
 <footer>{{ t.spirit_line }}<br>{{ t.disclaimer }}<br>King James Bible · Reina-Valera 1909 · Strong's Concordance<br>
-{{ t.contact }} <a href="mailto:thestandardgloryshop@gmail.com" style="color:#c9a227">thestandardgloryshop@gmail.com</a></footer>
+{{ t.contact }} <a href="mailto:thestandardgloryshop@gmail.com" style="color:#c9a227">thestandardgloryshop@gmail.com</a><br>
+<a href="/privacy?lang={{ lang }}" style="color:#c9a227">{{ t.privacy }}</a> · <a href="/terms?lang={{ lang }}" style="color:#c9a227">{{ t.terms }}</a></footer>
 <script>if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catch(function(){});}</script>
 </body></html>"""
 
@@ -878,6 +881,247 @@ def ask():
                          f"<p class='verse'>{verse_html(lang, bi, ci, vi)}</p></div>")
             body += "</div>"
     return page(body, lang)
+
+
+# ---------------------------------------------------------------- legal pages
+# Plain words, no gray areas (Randy's rule). Everything below is true of
+# the v1 app as built: no accounts, no login, no analytics or ad tracking;
+# the only cookie is tt_lang (language choice); payments and gifts run
+# through Stripe's own pages; the ask box sends the question to OpenAI
+# when the live guide is connected.
+PRIVACY_HTML = {
+    "en": """
+    <div class="card"><h2>Privacy Policy</h2>
+    <p><strong>The short version:</strong> there are no accounts here and no
+    sign-up. We do not track you, we do not run ads, and we do not sell
+    anything about you — because we do not collect anything about you.</p>
+
+    <h3>No accounts, no tracking</h3>
+    <p>The Truth has no user accounts and no login. We use no analytics, no
+    advertising trackers, and no social-media pixels. Nothing on this site
+    follows you around the internet.</p>
+
+    <h3>The one cookie</h3>
+    <p>This site sets exactly one cookie, called <em>tt_lang</em>. It only
+    remembers whether you picked English or Spanish, so the site opens in
+    your language next time. It lasts up to one year. That is the only
+    cookie, and it holds nothing about who you are.</p>
+
+    <h3>Saved on your own device</h3>
+    <p>If you install the app or visit more than once, your browser saves
+    copies of the pages and pictures on your own device, so the app loads
+    fast and can open even without a connection. Those copies stay on your
+    device. You can clear them any time in your browser's settings.</p>
+
+    <h3>Listening</h3>
+    <p>The Listen button reads the Bible aloud using your own device's
+    built-in voice. We do not record you, and your listening is not sent to
+    us or reported anywhere.</p>
+
+    <h3>Asking the study guide</h3>
+    <p>When you type a question in the ask box, your question is sent to
+    our AI provider (OpenAI) so it can write an answer from the Bible
+    verses. Please do not put private personal details in a question.</p>
+
+    <h3>Payments and gifts</h3>
+    <p>The Join and Give buttons open Stripe's own checkout pages. Stripe
+    handles your card. We never see your card number and we do not store
+    it. Stripe emails your receipt. If you give through Venmo or Cash App
+    instead, those apps handle your information under their own privacy
+    policies.</p>
+
+    <h3>If you email us</h3>
+    <p>If you write to thestandardgloryshop@gmail.com, we see your email
+    address and what you wrote. We use them only to answer you.</p>
+
+    <h3>Changes</h3>
+    <p>If this policy ever changes, the new version will be posted on this
+    page. Questions about privacy: write to
+    thestandardgloryshop@gmail.com.</p>
+    </div>
+    """,
+    "es": """
+    <div class="card"><h2>Política de Privacidad</h2>
+    <p><strong>En pocas palabras:</strong> aquí no hay cuentas ni registro.
+    No te rastreamos, no ponemos anuncios, y no vendemos nada sobre ti —
+    porque no recogemos nada sobre ti.</p>
+
+    <h3>Sin cuentas, sin rastreo</h3>
+    <p>The Truth no tiene cuentas de usuario ni inicio de sesión. No
+    usamos analíticas, ni rastreadores de publicidad, ni píxeles de redes
+    sociales. Nada en este sitio te sigue por internet.</p>
+
+    <h3>La única cookie</h3>
+    <p>Este sitio guarda exactamente una cookie, llamada <em>tt_lang</em>.
+    Solo recuerda si elegiste inglés o español, para que el sitio abra en
+    tu idioma la próxima vez. Dura hasta un año. Es la única cookie, y no
+    guarda nada sobre quién eres.</p>
+
+    <h3>Guardado en tu propio dispositivo</h3>
+    <p>Si instalas la aplicación o la visitas más de una vez, tu navegador
+    guarda copias de las páginas y las imágenes en tu propio dispositivo,
+    para que la aplicación cargue rápido y pueda abrir aun sin conexión.
+    Esas copias se quedan en tu dispositivo. Puedes borrarlas cuando
+    quieras en los ajustes de tu navegador.</p>
+
+    <h3>Escuchar</h3>
+    <p>El botón Escuchar lee la Biblia en voz alta con la voz integrada de
+    tu propio dispositivo. No te grabamos, y lo que escuchas no se nos
+    envía ni se reporta a ningún lado.</p>
+
+    <h3>Preguntar a la guía de estudio</h3>
+    <p>Cuando escribes una pregunta en el cuadro de preguntas, tu pregunta
+    se envía a nuestro proveedor de IA (OpenAI) para que pueda escribir
+    una respuesta a partir de los versículos de la Biblia. Por favor, no
+    pongas datos personales privados en una pregunta.</p>
+
+    <h3>Pagos y donaciones</h3>
+    <p>Los botones de Unirse y Dar abren las páginas de pago de Stripe.
+    Stripe se encarga de tu tarjeta. Nosotros nunca vemos tu número de
+    tarjeta ni lo guardamos. Stripe te envía el recibo por correo. Si das
+    por Venmo o Cash App, esas aplicaciones manejan tu información según
+    sus propias políticas de privacidad.</p>
+
+    <h3>Si nos escribes</h3>
+    <p>Si escribes a thestandardgloryshop@gmail.com, vemos tu dirección de
+    correo y lo que escribiste. Los usamos solo para responderte.</p>
+
+    <h3>Cambios</h3>
+    <p>Si esta política cambia algún día, la nueva versión se publicará en
+    esta página. Preguntas sobre privacidad: escribe a
+    thestandardgloryshop@gmail.com.</p>
+    </div>
+    """,
+}
+
+TERMS_HTML = {
+    "en": """
+    <div class="card"><h2>Terms of Service</h2>
+    <p><strong>The short version:</strong> the Bible here is free to read,
+    forever. The unlimited study guide is a subscription — $9.99 a month
+    or $99 a year — and you can cancel any time by emailing us. Plain
+    words, no surprises.</p>
+
+    <h3>What The Truth is</h3>
+    <p>The Truth lets you read and search the whole Bible free — the King
+    James Bible in English and the Reina-Valera 1909 in Spanish — with a
+    finished Strong's word study on every word. The subscription pays for
+    the unlimited study guide: asking questions and getting full answers.
+    The Bible text itself is never behind the paywall.</p>
+
+    <h3>How the guide answers</h3>
+    <p>The study guide builds its answers only from the Bible text and
+    Strong's Concordance, and it shows you the verses it used, with the
+    references, so you can read them for yourself. It is a study aid. The
+    Truth teaches from the King James Bible and Strong's Concordance. It
+    does not replace your church or your pastor. Like any tool, the guide
+    can make mistakes — that is why the verses are always shown. Check
+    everything against the Word.</p>
+
+    <h3>Subscriptions and payment</h3>
+    <p>A subscription costs $9.99 a month or $99 a year. You are charged
+    when you join, and then automatically at each renewal, until you
+    cancel. To cancel, email thestandardgloryshop@gmail.com and we will
+    stop your subscription — you will not be charged again once we have
+    processed it. Payments are handled by Stripe on Stripe's own pages;
+    we do not receive or store your card number. If you ever have a
+    question about a charge, email us and we will make it right or
+    explain it plainly.</p>
+
+    <h3>Giving</h3>
+    <p>The Give page is for Jesus Swag Ministry. Plain and honest: Jesus
+    Swag Ministry is not a 501(c)(3), so your gift is not
+    tax-deductible. The funds go to help people in need. Give only as the
+    Lord leads you. A gift is a gift, not a purchase — you receive no
+    goods or services in return.</p>
+
+    <h3>Provided as is</h3>
+    <p>This site and the study guide are provided "as is," without
+    warranties of any kind. We work to keep the text accurate and the
+    site running, but we do not promise the site will never have an error
+    or an interruption.</p>
+
+    <h3>Changes and contact</h3>
+    <p>If these terms ever change, the new version will be posted on this
+    page. Questions about anything here: write to
+    thestandardgloryshop@gmail.com.</p>
+    </div>
+    """,
+    "es": """
+    <div class="card"><h2>Términos del Servicio</h2>
+    <p><strong>En pocas palabras:</strong> la Biblia aquí es gratis para
+    leer, para siempre. La guía de estudio ilimitada es una suscripción —
+    $9.99 al mes o $99 al año — y puedes cancelarla cuando quieras
+    escribiéndonos un correo. Palabras claras, sin sorpresas.</p>
+
+    <h3>Qué es The Truth</h3>
+    <p>The Truth te permite leer y buscar toda la Biblia gratis — la
+    Biblia King James en inglés y la Reina-Valera 1909 en español — con
+    un estudio completo de palabras Strong en cada palabra. La
+    suscripción paga la guía de estudio ilimitada: hacer preguntas y
+    recibir respuestas completas. El texto de la Biblia nunca está detrás
+    del pago.</p>
+
+    <h3>Cómo responde la guía</h3>
+    <p>La guía de estudio construye sus respuestas solamente del texto de
+    la Biblia y la Concordancia Strong, y te muestra los versículos que
+    usó, con sus citas, para que puedas leerlos por ti mismo. Es una
+    ayuda para estudiar. The Truth enseña de la Biblia King James y la
+    Concordancia de Strong. No reemplaza a tu iglesia ni a tu pastor.
+    Como cualquier herramienta, la guía puede cometer errores — por eso
+    los versículos se muestran siempre. Compruébalo todo en la Palabra.</p>
+
+    <h3>Suscripciones y pago</h3>
+    <p>Una suscripción cuesta $9.99 al mes o $99 al año. Se te cobra
+    cuando te unes, y después automáticamente en cada renovación, hasta
+    que canceles. Para cancelar, escribe a
+    thestandardgloryshop@gmail.com y detendremos tu suscripción — no se
+    te volverá a cobrar una vez que lo hayamos procesado. Los pagos los
+    maneja Stripe en las páginas de Stripe; nosotros no recibimos ni
+    guardamos tu número de tarjeta. Si alguna vez tienes una pregunta
+    sobre un cargo, escríbenos y lo resolveremos o te lo explicaremos
+    con claridad.</p>
+
+    <h3>Donaciones</h3>
+    <p>La página Dar es para Jesus Swag Ministry. Con toda honestidad:
+    Jesus Swag Ministry no es una organización 501(c)(3), por lo que tu
+    donación no es deducible de impuestos. Los fondos se destinan a
+    ayudar a personas necesitadas. Da solo como el Señor te guíe. Una
+    donación es una donación, no una compra — no recibes bienes ni
+    servicios a cambio.</p>
+
+    <h3>Tal como está</h3>
+    <p>Este sitio y la guía de estudio se ofrecen "tal como están", sin
+    garantías de ningún tipo. Trabajamos para mantener el texto exacto y
+    el sitio funcionando, pero no prometemos que el sitio nunca tendrá
+    un error o una interrupción.</p>
+
+    <h3>Cambios y contacto</h3>
+    <p>Si estos términos cambian algún día, la nueva versión se publicará
+    en esta página. Preguntas sobre cualquier cosa aquí: escribe a
+    thestandardgloryshop@gmail.com.</p>
+    </div>
+    """,
+}
+
+
+def _legal(pages_map):
+    lang = get_lang()
+    if request.path.startswith("/es/") and "lang" not in request.args:
+        lang = "es"
+    return page(pages_map[lang], lang)
+
+
+@app.route("/privacy")
+@app.route("/es/privacy")
+def privacy():
+    return _legal(PRIVACY_HTML)
+
+
+@app.route("/terms")
+@app.route("/es/terms")
+def terms():
+    return _legal(TERMS_HTML)
 
 
 if __name__ == "__main__":
