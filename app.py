@@ -291,6 +291,7 @@ main { max-width:860px; margin:0 auto; padding:22px 16px 40px; }
 .card.prayer { background:#1e50e0; border-color:#173f9f; color:#fff; }
 .card.prayer h3 { color:#ffd94d; }
 .card.prayer .muted { color:#dbe6ff; }
+.give-alt { font-size:1.22em; font-weight:700; color:#d61f1f; line-height:1.5; }
 .btn { display:inline-block; background:#c9a227; color:#10182b; padding:11px 18px; border-radius:9px; text-decoration:none; font-weight:bold; border:0; cursor:pointer; font-size:16px; margin:4px 4px 4px 0; }
 .btn.dark { background:#10182b; color:#f3e9cf; }
 input[type=text], select { font-size:16px; padding:10px; border:1px solid #b8ab84; border-radius:8px; }
@@ -529,12 +530,12 @@ def home():
         give_inner = (f"{give_img}<h3>{t['give_title']}</h3><p>{t['give_body']}</p>"
                       f"<p><em>{t['give_verse']}</em></p>"
                       f'<a class="btn" href="{html.escape(give)}">{t["give_btn"]}</a>'
-                      f"<p>{t['give_venmo']}<br>{t['give_cashapp']}</p>")
+                      f"<p class=\"give-alt\">{t['give_venmo']}<br>{t['give_cashapp']}</p>")
     else:
         give_inner = (f"{give_img}<h3>{t['give_title']}</h3><p>{t['give_body']}</p>"
                       f"<p><em>{t['give_verse']}</em></p>"
                       f"<p><em>{t['give_soon']}</em></p>"
-                      f"<p>{t['give_venmo']}<br>{t['give_cashapp']}</p>")
+                      f"<p class=\"give-alt\">{t['give_venmo']}<br>{t['give_cashapp']}</p>")
     prayer_inner = (f"<h3>{t['prayer_title']}</h3>{t['prayer_body']}"
                     f"<p><strong>{t['prayer_label']}</strong></p>"
                     f"<p><em>\"{t['prayer_text']}\"</em></p>{t['prayer_after']}")
