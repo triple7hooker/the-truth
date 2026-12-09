@@ -18,6 +18,9 @@ Environment variables:
   OPENAI_MODEL                     default: gpt-4o-mini
   THETRUTH_STRIPE_LINK_MONTHLY    Stripe payment link for the $9.99/mo plan
   THETRUTH_STRIPE_LINK_ANNUAL     Stripe payment link for the $99/yr plan
+  THETRUTH_STRIPE_LINK_GIVE       Stripe payment link for gifts to Jesus
+                                  Swag Ministry (not a 501(c)(3); gifts are
+                                  not tax-deductible)
   PORT                            default: 5057
 """
 import html
@@ -167,10 +170,28 @@ UI = {
         "search_ph": "Search the verses, or type a reference like John 3:16",
         "results": "verses found", "no_results": "No verses matched. Try fewer or different words.",
         "tap_hint": "Tap any underlined word to see its finished word study.",
+        "listen": "Listen", "pause": "Pause", "stop": "Stop",
+        "keep_reading": "Keep reading", "sleep_timer": "Sleep timer",
+        "timer_off": "Off",
+        "listen_note": "Read aloud by your device's voice.",
         "price_title": "The Bible is free. The study guide is simple:",
         "price_body": "Read and search the whole Bible free, forever. The unlimited study guide — ask questions, get finished word studies — is $9.99 a month or $99 a year. No extras, no surprises.",
         "monthly": "Join — $9.99 / month", "annual": "Join — $99 / year",
         "coming_soon": "Subscriptions open soon. The Bible, search, and word studies below are free to use right now.",
+        "spirit_line": "The best teacher is the Holy Spirit. 'He will guide you into all truth.' — John 16:13 (KJV). This app only points you to the Word.",
+        "give_title": "Give to Jesus Swag Ministry",
+        "give_body": "Plain and honest: Jesus Swag Ministry is not a 501(c)(3), so your gift is not tax-deductible. The funds go to help people in need. Give only as the Lord leads you.",
+        "give_btn": "Give",
+        "give_soon": "Giving opens soon.",
+        "give_venmo": "You can also give through Venmo: @jesusswag777",
+        "give_cashapp": "Or through Cash App: $777jesusswag",
+        "give_verse": "\"Bring ye all the tithes into the storehouse, that there may be meat in mine house, and prove me now herewith, saith the LORD of hosts, if I will not open you the windows of heaven, and pour you out a blessing, that there shall not be room enough to receive it.\" — Malachi 3:10 (KJV)",
+        "listen_verses": "\"So then faith cometh by hearing, and hearing by the word of God.\" — Romans 10:17<br>\"And the very God of peace sanctify you wholly; and I pray God your whole spirit and soul and body be preserved blameless unto the coming of our Lord Jesus Christ.\" — 1 Thessalonians 5:23<br>\"When thou goest, it shall lead thee; when thou sleepest, it shall keep thee; and when thou awakest, it shall talk with thee.\" — Proverbs 6:22",
+        "prayer_title": "Accept Jesus as Your Lord and Savior",
+        "prayer_body": "<p>God loves you, and He proved it:</p><p><em>\"For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life.\" — John 3:16</em></p><p>But every one of us has sinned — not one of us is left out:</p><p><em>\"For all have sinned, and come short of the glory of God;\" — Romans 3:23</em></p><p>Sin pays a wage, and the wage is death. But God offers a gift in its place:</p><p><em>\"For the wages of sin is death; but the gift of God is eternal life through Jesus Christ our Lord.\" — Romans 6:23</em></p><p>Here is how you receive that gift — God says it plain:</p><p><em>\"That if thou shalt confess with thy mouth the Lord Jesus, and shalt believe in thine heart that God hath raised him from the dead, thou shalt be saved. For with the heart man believeth unto righteousness; and with the mouth confession is made unto salvation.\" — Romans 10:9-10</em></p><p>And He is not far away. He is standing at the door of your heart right now:</p><p><em>\"Behold, I stand at the door, and knock: if any man hear my voice, and open the door, I will come in to him, and will sup with him, and he with me.\" — Revelation 3:20</em></p><p>Do not put it off for someday. God's word is <strong>now</strong>:</p><p><em>\"Behold, now is the accepted time; behold, now is the day of salvation.\" — 2 Corinthians 6:2</em></p>",
+        "prayer_label": "If you are ready, pray this prayer from your heart, out loud:",
+        "prayer_text": "Heavenly Father, I come to You in the name of Jesus. I know that I am a sinner, and I am sorry for my sins. I believe that Jesus Christ is Your Son, that He died on the cross for my sins, and that You raised Him from the dead. Today I turn away from my old life, and I open the door of my heart. Lord Jesus, come into my heart and into my life. I confess You as my Lord and my Savior. Thank You for forgiving me, for saving me, and for giving me eternal life. I pray this in Jesus' Name. Amen.",
+        "prayer_after": "<p>If you prayed that prayer from your heart, God's promise is for you: <em>\"For whosoever shall call upon the name of the Lord shall be saved.\" — Romans 10:13</em></p><p>Welcome to the family of God. Tell somebody what Jesus did for you today. Find a Bible-believing church. And start reading the book of John — it is right here in this app. If you would like to tell us, write to thestandardgloryshop@gmail.com. We would love to hear it.</p>",
         "ask_title": "Ask the Study Guide",
         "ask_intro": "Ask a question about the Bible. The guide answers only from the King James Bible and Strong's Concordance, and shows you the verses.",
         "ask_ph": "Example: What does the Bible say about forgiveness?",
@@ -199,10 +220,28 @@ UI = {
         "search_ph": "Busca en los versículos, o escribe una cita como Juan 3:16",
         "results": "versículos encontrados", "no_results": "Ningún versículo coincidió. Prueba con menos palabras u otras palabras.",
         "tap_hint": "Toca cualquier palabra subrayada para ver su estudio completo.",
+        "listen": "Escuchar", "pause": "Pausar", "stop": "Detener",
+        "keep_reading": "Seguir leyendo", "sleep_timer": "Apagado automático",
+        "timer_off": "Sin apagado",
+        "listen_note": "Leído en voz alta por la voz de tu dispositivo.",
         "price_title": "La Biblia es gratis. La guía de estudio es sencilla:",
         "price_body": "Lee y busca toda la Biblia gratis, para siempre. La guía de estudio ilimitada — haz preguntas, recibe estudios completos de palabras — cuesta $9.99 al mes o $99 al año. Sin extras, sin sorpresas.",
         "monthly": "Únete — $9.99 / mes", "annual": "Únete — $99 / año",
         "coming_soon": "Las suscripciones abren pronto. La Biblia, la búsqueda y los estudios de palabras de abajo son gratis desde ahora.",
+        "spirit_line": "El mejor maestro es el Espíritu Santo. 'Él os guiará á toda verdad.' — Juan 16:13. Esta aplicación solo te señala la Palabra.",
+        "give_title": "Dar a Jesus Swag Ministry",
+        "give_body": "Con toda honestidad: Jesus Swag Ministry no es una organización 501(c)(3), por lo que tu donación no es deducible de impuestos. Los fondos se destinan a ayudar a personas necesitadas. Da solo como el Señor te guíe.",
+        "give_btn": "Dar",
+        "give_soon": "Las donaciones se abren pronto.",
+        "give_venmo": "También puedes dar por Venmo: @jesusswag777",
+        "give_cashapp": "O por Cash App: $777jesusswag",
+        "give_verse": "\"Traed todos los diezmos al alfolí, y haya alimento en mi casa; y probadme ahora en esto, dice Jehová de los ejércitos, si no os abriré las ventanas de los cielos, y vaciaré sobre vosotros bendición hasta que sobreabunde.\" — Malaquías 3:10",
+        "listen_verses": "\"Luego la fe es por el oir; y el oir por la palabra de Dios.\" — Romanos 10:17<br>\"Y el Dios de paz os santifique en todo; para que vuestro espíritu y alma y cuerpo sea guardado entero sin reprensión para la venida de nuestro Señor Jesucristo.\" — 1 Tesalonicenses 5:23<br>\"Te guiarán cuando anduvieres; cuando durmieres te guardarán; hablarán contigo cuando despertares.\" — Proverbios 6:22",
+        "prayer_title": "Acepta a Jesús como tu Señor y Salvador",
+        "prayer_body": "<p>Dios te ama, y lo demostró:</p><p><em>\"Porque de tal manera amó Dios al mundo, que ha dado á su Hijo unigénito, para que todo aquel que en él cree, no se pierda, mas tenga vida eterna.\" — Juan 3:16</em></p><p>Pero todos hemos pecado — ninguno de nosotros queda fuera:</p><p><em>\"Por cuanto todos pecaron, y están destituídos de la gloria de Dios;\" — Romanos 3:23</em></p><p>El pecado paga un salario, y el salario es la muerte. Pero Dios ofrece un regalo en su lugar:</p><p><em>\"Porque la paga del pecado es muerte: mas la dádiva de Dios es vida eterna en Cristo Jesús Señor nuestro.\" — Romanos 6:23</em></p><p>Así es como recibes ese regalo — Dios lo dice con claridad:</p><p><em>\"Que si confesares con tu boca al Señor Jesús, y creyeres en tu corazón que Dios le levantó de los muertos, serás salvo. Porque con el corazón se cree para justicia; mas con la boca se hace confesión para salud.\" — Romanos 10:9-10</em></p><p>Y Él no está lejos. Está a la puerta de tu corazón ahora mismo:</p><p><em>\"He aquí, yo estoy á la puerta y llamo: si alguno oyere mi voz y abriere la puerta, entraré á él, y cenaré con él, y él conmigo.\" — Apocalipsis 3:20</em></p><p>No lo dejes para algún día. La palabra de Dios es <strong>ahora</strong>:</p><p><em>\"He aquí ahora el tiempo aceptable; he aquí ahora el día de salud.\" — 2 Corintios 6:2</em></p>",
+        "prayer_label": "Si estás listo, ora esta oración de corazón, en voz alta:",
+        "prayer_text": "Padre celestial, vengo a Ti en el nombre de Jesús. Sé que soy un pecador, y me arrepiento de mis pecados. Creo que Jesucristo es Tu Hijo, que murió en la cruz por mis pecados, y que Tú lo levantaste de los muertos. Hoy me aparto de mi vida antigua y abro la puerta de mi corazón. Señor Jesús, entra en mi corazón y en mi vida. Te confieso como mi Señor y mi Salvador. Gracias por perdonarme, por salvarme y por darme la vida eterna. Oro esto en el Nombre de Jesús. Amén.",
+        "prayer_after": "<p>Si oraste esta oración de corazón, la promesa de Dios es para ti: <em>\"Porque todo aquel que invocare el nombre del Señor, será salvo.\" — Romanos 10:13</em></p><p>Bienvenido a la familia de Dios. Cuéntale hoy a alguien lo que Jesús hizo por ti. Busca una iglesia que crea la Biblia. Y empieza a leer el evangelio de Juan — está aquí mismo en esta aplicación. Si quieres contárnoslo, escribe a thestandardgloryshop@gmail.com. Nos encantaría saberlo.</p>",
         "ask_title": "Pregunta a la Guía de Estudio",
         "ask_intro": "Haz una pregunta sobre la Biblia. La guía responde solamente de la Biblia Reina-Valera 1909 (King James en inglés) y la Concordancia Strong, y te muestra los versículos.",
         "ask_ph": "Ejemplo: ¿Qué dice la Biblia sobre el perdón?",
@@ -247,6 +286,9 @@ main { max-width:860px; margin:0 auto; padding:22px 16px 40px; }
 .hero h1 { font-size:44px; margin:10px 0 2px; letter-spacing:1px; }
 .tagline { font-style:italic; font-size:19px; color:#5a4a1f; margin:2px 0 14px; }
 .card { background:#fff; border:1px solid #ddd2b8; border-radius:12px; padding:18px; margin:14px 0; box-shadow:0 1px 3px rgba(16,24,43,.08); }
+.card.prayer { background:#1e50e0; border-color:#173f9f; color:#fff; }
+.card.prayer h3 { color:#ffd94d; }
+.card.prayer .muted { color:#dbe6ff; }
 .btn { display:inline-block; background:#c9a227; color:#10182b; padding:11px 18px; border-radius:9px; text-decoration:none; font-weight:bold; border:0; cursor:pointer; font-size:16px; margin:4px 4px 4px 0; }
 .btn.dark { background:#10182b; color:#f3e9cf; }
 input[type=text], select { font-size:16px; padding:10px; border:1px solid #b8ab84; border-radius:8px; }
@@ -255,6 +297,10 @@ input[type=text] { width:min(520px, 90%); }
 .verse .vn { color:#a07d10; font-size:12px; vertical-align:super; margin-right:4px; font-weight:bold; }
 .verse a.w { color:inherit; text-decoration:underline dotted #c9a227 2px; text-underline-offset:3px; }
 .verse a.w:hover { background:#fdf3d0; }
+.verse.playing { background:#fdf3d0; border-radius:6px; box-shadow:0 0 0 4px #fdf3d0; }
+.listenbar { background:#fff; border:1px solid #ddd2b8; border-radius:12px; padding:12px 14px; margin:12px 0; display:flex; gap:12px; align-items:center; flex-wrap:wrap; box-shadow:0 1px 3px rgba(16,24,43,.08); }
+.listenbar select { padding:6px; font-size:15px; }
+.listenbar label { font-size:15px; }
 .ref { font-weight:bold; color:#10182b; }
 .result { padding:10px 0; border-bottom:1px solid #eee3c8; }
 .bigword { font-size:30px; }
@@ -284,7 +330,7 @@ BASE_TMPL = """<!DOCTYPE html>
   </nav>
 </header>
 <main>{{ body|safe }}</main>
-<footer>{{ t.disclaimer }}<br>King James Bible · Reina-Valera 1909 · Strong's Concordance<br>
+<footer>{{ t.spirit_line }}<br>{{ t.disclaimer }}<br>King James Bible · Reina-Valera 1909 · Strong's Concordance<br>
 {{ t.contact }} <a href="mailto:thestandardgloryshop@gmail.com" style="color:#c9a227">thestandardgloryshop@gmail.com</a></footer>
 </body></html>"""
 
@@ -316,6 +362,131 @@ def verse_html(lang, bi, ch, vs, link_words=True):
     return " ".join(parts)
 
 
+# ------------------------------------------------------------- listen (TTS)
+# Read-aloud uses the browser's built-in speech (Web Speech API
+# speechSynthesis) - no server endpoints and no audio files. One utterance
+# is spoken per verse (chained via onend), which avoids Chrome's known
+# long-utterance cutoff. Tokens below are replaced per reader page.
+LISTEN_JS = """
+<script>
+(function () {
+  var verses = __VERSES__;
+  var speechLang = __SPEECH_LANG__;
+  var nextBase = __NEXT_BASE__;
+  var labels = { play: __PLAY_LABEL__, pause: __PAUSE_LABEL__ };
+  var playBtn = document.getElementById("ttPlay");
+  var stopBtn = document.getElementById("ttStop");
+  var keepChk = document.getElementById("ttKeep");
+  var timerSel = document.getElementById("ttTimer");
+  if (!playBtn) return;
+  var idx = 0, session = 0, playing = false, timerId = null;
+
+  function hasSpeech() { return "speechSynthesis" in window; }
+
+  function pickVoice() {
+    if (!hasSpeech()) return null;
+    var vs = speechSynthesis.getVoices() || [];
+    var prefix = speechLang.split("-")[0].toLowerCase();
+    for (var i = 0; i < vs.length; i++) {
+      if (vs[i].lang && vs[i].lang.toLowerCase().indexOf(prefix) === 0) return vs[i];
+    }
+    return null;
+  }
+
+  function highlight(n) {
+    var prev = document.querySelector(".verse.playing");
+    if (prev) prev.classList.remove("playing");
+    if (n) {
+      var el = document.getElementById("v" + n);
+      if (el) {
+        el.classList.add("playing");
+        try { el.scrollIntoView({ behavior: "smooth", block: "center" }); } catch (e) {}
+      }
+    }
+  }
+
+  function setTimer() {
+    if (timerId) { clearTimeout(timerId); timerId = null; }
+    var mins = parseInt(timerSel.value, 10) || 0;
+    if (mins > 0) {
+      timerId = setTimeout(function () { stopAll(); }, mins * 60000);
+    }
+  }
+
+  function speakNext(sess) {
+    if (sess !== session || !hasSpeech()) return;
+    if (idx >= verses.length) { finishChapter(); return; }
+    var v = verses[idx];
+    var u = new SpeechSynthesisUtterance(v.text);
+    u.lang = speechLang;
+    var voice = pickVoice();
+    if (voice) u.voice = voice;
+    u.onstart = function () { if (sess === session) highlight(v.n); };
+    u.onend = function () { if (sess !== session) return; idx++; speakNext(sess); };
+    u.onerror = function () { if (sess !== session) return; idx++; speakNext(sess); };
+    speechSynthesis.speak(u);
+  }
+
+  function finishChapter() {
+    playing = false;
+    playBtn.innerHTML = "&#9654; " + labels.play;
+    highlight(null);
+    if (keepChk.checked && nextBase) {
+      window.location.href = nextBase + "&listen=1&keep=1&timer=" +
+        encodeURIComponent(timerSel.value);
+    }
+  }
+
+  function start() {
+    if (!hasSpeech()) return;
+    session++;
+    var sess = session;
+    idx = 0;
+    playing = true;
+    speechSynthesis.cancel();
+    setTimer();
+    playBtn.innerHTML = "&#10073;&#10073; " + labels.pause;
+    setTimeout(function () { speakNext(sess); }, 60);
+  }
+
+  function stopAll() {
+    session++;
+    playing = false;
+    if (hasSpeech()) speechSynthesis.cancel();
+    if (timerId) { clearTimeout(timerId); timerId = null; }
+    highlight(null);
+    playBtn.innerHTML = "&#9654; " + labels.play;
+  }
+
+  playBtn.addEventListener("click", function () {
+    if (!hasSpeech()) return;
+    if (playing && !speechSynthesis.paused) {
+      speechSynthesis.pause();
+      playBtn.innerHTML = "&#9654; " + labels.play;
+    } else if (playing && speechSynthesis.paused) {
+      speechSynthesis.resume();
+      playBtn.innerHTML = "&#10073;&#10073; " + labels.pause;
+    } else {
+      start();
+    }
+  });
+  stopBtn.addEventListener("click", stopAll);
+  timerSel.addEventListener("change", function () { if (playing) setTimer(); });
+  window.addEventListener("beforeunload", function () {
+    if (hasSpeech()) speechSynthesis.cancel();
+  });
+
+  var params = new URLSearchParams(window.location.search);
+  if (params.get("keep") === "1") keepChk.checked = true;
+  var tv = params.get("timer");
+  if (tv) { for (var i = 0; i < timerSel.options.length; i++) {
+    if (timerSel.options[i].value === tv) { timerSel.value = tv; break; } } }
+  if (params.get("listen") === "1") start();
+})();
+</script>
+"""
+
+
 # --------------------------------------------------------------------- routes
 @app.route("/")
 def home():
@@ -333,6 +504,22 @@ def home():
     else:
         price_inner = (f"<h3>{t['price_title']}</h3><p>{t['price_body']}</p>"
                        f"<p><em>{t['coming_soon']}</em></p>")
+    give_img = ('<img src="/static/jesus-swag-ministries.png" alt="Jesus Swag Ministries" '
+                'style="display:block;max-width:340px;width:100%;margin:0 auto 10px">')
+    give = os.environ.get("THETRUTH_STRIPE_LINK_GIVE")
+    if give:
+        give_inner = (f"{give_img}<h3>{t['give_title']}</h3><p>{t['give_body']}</p>"
+                      f"<p><em>{t['give_verse']}</em></p>"
+                      f'<a class="btn" href="{html.escape(give)}">{t["give_btn"]}</a>'
+                      f"<p>{t['give_venmo']}<br>{t['give_cashapp']}</p>")
+    else:
+        give_inner = (f"{give_img}<h3>{t['give_title']}</h3><p>{t['give_body']}</p>"
+                      f"<p><em>{t['give_verse']}</em></p>"
+                      f"<p><em>{t['give_soon']}</em></p>"
+                      f"<p>{t['give_venmo']}<br>{t['give_cashapp']}</p>")
+    prayer_inner = (f"<h3>{t['prayer_title']}</h3>{t['prayer_body']}"
+                    f"<p><strong>{t['prayer_label']}</strong></p>"
+                    f"<p><em>\"{t['prayer_text']}\"</em></p>{t['prayer_after']}")
     books = "".join(
         f'<a href="/read/{i}/1?lang={lang}">{html.escape(BOOK_NAMES[lang][i - 1])}</a>'
         for i in range(1, 67))
@@ -341,6 +528,7 @@ def home():
       <img src="/static/logo.png" alt="The Truth logo">
       <h1>THE TRUTH</h1>
       <p class="tagline">{t['tagline']}</p>
+      <p class="muted">{t['spirit_line']}</p>
     </div>
     <div class="card">
       <form action="/search" method="get">
@@ -356,7 +544,9 @@ def home():
       <p class="muted">{t['tap_hint']}</p>
     </div>
     <div class="card">{price_inner}</div>
+    <div class="card">{give_inner}</div>
     <div class="card"><h3>{t['read']}</h3><div class="bookgrid">{books}</div></div>
+    <div class="card prayer">{prayer_inner}</div>
     """
     return page(body, lang)
 
@@ -372,9 +562,39 @@ def read(book, chapter):
     verses = chapter_verse_numbers(lang, book, chapter)
     body = f"<h2>{html.escape(BOOK_NAMES[lang][book - 1])} {chapter}</h2>"
     body += f"<p class='muted'>{t['tap_hint']}</p>"
+    bar = (
+        f"<div class='listenbar' role='group' aria-label='{t['listen']}'>"
+        f"<button class='btn' type='button' id='ttPlay'>&#9654; {t['listen']}</button>"
+        f"<button class='btn dark' type='button' id='ttStop'>{t['stop']}</button>"
+        f"<label><input type='checkbox' id='ttKeep'> {t['keep_reading']}</label>"
+        f"<label>{t['sleep_timer']} <select id='ttTimer'>"
+        f"<option value='0'>{t['timer_off']}</option>"
+        f"<option value='15'>15 min</option>"
+        f"<option value='30'>30 min</option>"
+        f"<option value='60'>60 min</option>"
+        f"<option value='90'>90 min</option></select></label></div>"
+        f"<p class='muted'>{t['listen_note']}</p>"
+        f"<p class='muted'><em>{t['listen_verses']}</em></p>")
+    body += bar
     for vi in verses:
-        body += (f"<p class='verse'><span class='vn'>{vi}</span>"
+        body += (f"<p class='verse' id='v{vi}'><span class='vn'>{vi}</span>"
                  f"{verse_html(lang, book, chapter, vi)}</p>")
+    payload = json.dumps(
+        [{"n": vi, "text": get_text(lang, book, chapter, vi)} for vi in verses],
+        ensure_ascii=False).replace("</", "<\\/")
+    speech_lang = "en-US" if lang == "en" else "es-MX"
+    if chapter < n_chapters:
+        next_base = f"/read/{book}/{chapter + 1}?lang={lang}"
+    elif book < 66:
+        next_base = f"/read/{book + 1}/1?lang={lang}"
+    else:
+        next_base = ""
+    body += (LISTEN_JS
+             .replace("__VERSES__", payload)
+             .replace("__SPEECH_LANG__", json.dumps(speech_lang))
+             .replace("__NEXT_BASE__", json.dumps(next_base))
+             .replace("__PLAY_LABEL__", json.dumps(t["listen"]))
+             .replace("__PAUSE_LABEL__", json.dumps(t["pause"])))
     nav = "<p>"
     if chapter > 1:
         nav += f'<a class="btn dark" href="/read/{book}/{chapter - 1}?lang={lang}">{t["prev"]} {t["chapter"]}</a>'
