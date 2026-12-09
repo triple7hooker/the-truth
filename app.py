@@ -31,7 +31,7 @@ import sqlite3
 import urllib.request
 from pathlib import Path
 
-from flask import Flask, g, redirect, render_template_string, request, url_for
+from flask import Flask, g, redirect, render_template_string, request, send_from_directory, url_for
 
 BASE = Path(__file__).resolve().parent
 DATA = BASE / "data"
@@ -316,7 +316,7 @@ footer { background:#10182b; color:#cfc39f; text-align:center; padding:18px 14px
 BASE_TMPL = """<!DOCTYPE html>
 <html lang="{{ lang }}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>The Truth — {{ t.tagline }}</title><style>{{ css }}</style></head>
+<title>The Truth — {{ t.tagline }}</title><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#10182b"><link rel="apple-touch-icon" href="/static/icon-192.png"><style>{{ css }}</style></head>
 <body>
 <header>
   <a href="/?lang={{ lang }}"><img src="/static/logo.png" alt="The Truth logo"></a>
@@ -332,6 +332,7 @@ BASE_TMPL = """<!DOCTYPE html>
 <main>{{ body|safe }}</main>
 <footer>{{ t.spirit_line }}<br>{{ t.disclaimer }}<br>King James Bible · Reina-Valera 1909 · Strong's Concordance<br>
 {{ t.contact }} <a href="mailto:thestandardgloryshop@gmail.com" style="color:#c9a227">thestandardgloryshop@gmail.com</a></footer>
+<script>if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catch(function(){});}</script>
 </body></html>"""
 
 
@@ -488,6 +489,20 @@ LISTEN_JS = """
 
 
 # --------------------------------------------------------------------- routes
+@app.route("/manifest.webmanifest")
+def manifest():
+    resp = send_from_directory(BASE / "static", "manifest.webmanifest")
+    resp.mimetype = "application/manifest+json"
+    return resp
+
+
+@app.route("/sw.js")
+def service_worker():
+    resp = send_from_directory(BASE / "static", "sw.js")
+    resp.mimetype = "application/javascript"
+    return resp
+
+
 @app.route("/")
 def home():
     lang = get_lang()
