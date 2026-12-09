@@ -24,11 +24,11 @@ import html
 import json
 import os
 import re
+import sqlite3
 import urllib.request
-from collections import Counter, defaultdict
 from pathlib import Path
 
-from flask import Flask, redirect, render_template_string, request, url_for
+from flask import Flask, g, redirect, render_template_string, request, url_for
 
 BASE = Path(__file__).resolve().parent
 DATA = BASE / "data"
@@ -36,26 +36,49 @@ DATA = BASE / "data"
 app = Flask(__name__, static_folder=str(BASE / "static"), static_url_path="/static")
 
 # --------------------------------------------------------------------- data
-KJV = json.loads((DATA / "kjv.json").read_text(encoding="utf-8"))
-RV = json.loads((DATA / "rv1909.json").read_text(encoding="utf-8"))
-STRONGS = json.loads((DATA / "strongs.json").read_text(encoding="utf-8"))
+# All Bible / Strong's data lives in one SQLite database (data/thetruth.db,
+# built by build_db.py from the source JSON files). The app queries it per
+# request instead of loading ~30 MB of JSON and building large in-memory
+# indexes at startup, which ran past Render Free's 512 MB RAM limit.
+DB_PATH = DATA / "thetruth.db"
 
-BOOKS_EN = [b["name"] for b in KJV]
-BOOKS_ES = [
-    "Génesis", "Éxodo", "Levítico", "Números", "Deuteronomio", "Josué",
-    "Jueces", "Rut", "1 Samuel", "2 Samuel", "1 Reyes", "2 Reyes",
-    "1 Crónicas", "2 Crónicas", "Esdras", "Nehemías", "Ester", "Job",
-    "Salmos", "Proverbios", "Eclesiastés", "Cantares", "Isaías", "Jeremías",
-    "Lamentaciones", "Ezequiel", "Daniel", "Oseas", "Joel", "Amós", "Abdías",
-    "Jonás", "Miqueas", "Nahúm", "Habacuc", "Sofonías", "Hageo", "Zacarías",
-    "Malaquías", "Mateo", "Marcos", "Lucas", "Juan", "Hechos", "Romanos",
-    "1 Corintios", "2 Corintios", "Gálatas", "Efesios", "Filipenses",
-    "Colosenses", "1 Tesalonicenses", "2 Tesalonicenses", "1 Timoteo",
-    "2 Timoteo", "Tito", "Filemón", "Hebreos", "Santiago", "1 Pedro",
-    "2 Pedro", "1 Juan", "2 Juan", "3 Juan", "Judas", "Apocalipsis",
-]
-BIBLES = {"en": KJV, "es": RV}
-BOOK_NAMES = {"en": BOOKS_EN, "es": BOOKS_ES}
+
+def _connect():
+    con = sqlite3.connect(f"file:{DB_PATH}?mode=ro", uri=True)
+    con.row_factory = sqlite3.Row
+    return con
+
+
+def get_db():
+    """One read-only connection per request, kept on Flask's g."""
+    if "db" not in g:
+        g.db = _connect()
+    return g.db
+
+
+@app.teardown_appcontext
+def _close_db(_exc):
+    db = g.pop("db", None)
+    if db is not None:
+        db.close()
+
+
+def _load_book_names():
+    con = _connect()
+    try:
+        rows = con.execute(
+            "SELECT lang, name FROM books ORDER BY lang, bi").fetchall()
+    finally:
+        con.close()
+    names = {"en": [], "es": []}
+    for r in rows:
+        names[r["lang"]].append(r["name"])
+    return names
+
+
+BOOK_NAMES = _load_book_names()
+BOOKS_EN = BOOK_NAMES["en"]
+BOOKS_ES = BOOK_NAMES["es"]
 
 
 def norm_strong(s):
@@ -64,55 +87,75 @@ def norm_strong(s):
     return s[0] + str(int(s[1:]))
 
 
-def verse_text(segments):
-    return " ".join(w for w, _ in segments)
-
-
 def get_segments(lang, bi, ch, vs):
-    """bi/ch/vs are 1-based."""
-    try:
-        return BIBLES[lang][bi - 1]["chapters"][ch - 1][vs - 1]
-    except (IndexError, KeyError):
+    """bi/ch/vs are 1-based. Returns the verse's [[word, strong], ...] list,
+    or None if there is no such verse."""
+    row = get_db().execute(
+        "SELECT segments FROM verses WHERE lang=? AND bi=? AND ch=? AND vs=?",
+        (lang, bi, ch, vs)).fetchone()
+    if row is None:
         return None
+    return json.loads(row["segments"])
 
 
 def get_text(lang, bi, ch, vs):
-    seg = get_segments(lang, bi, ch, vs)
-    return verse_text(seg) if seg else ""
+    row = get_db().execute(
+        "SELECT text FROM verses WHERE lang=? AND bi=? AND ch=? AND vs=?",
+        (lang, bi, ch, vs)).fetchone()
+    return row["text"] if row else ""
 
 
 def ref_label(lang, bi, ch, vs):
     return f"{BOOK_NAMES[lang][bi - 1]} {ch}:{vs}"
 
 
-# Indexes built once at startup -------------------------------------------
-STRONG_VERSES = defaultdict(list)          # "G26" -> [(bi, ch, vs), ...] (KJV order)
-WORD_STRONGS = {"en": defaultdict(Counter), "es": defaultdict(Counter)}
-VERSE_TOKENS = {"en": [], "es": []}          # (bi, ch, vs, set(tokens), text)
+def chapter_count(lang, bi):
+    row = get_db().execute(
+        "SELECT n_chapters FROM books WHERE lang=? AND bi=?",
+        (lang, bi)).fetchone()
+    return row["n_chapters"] if row else 0
+
+
+def chapter_verse_numbers(lang, bi, ch):
+    return [r["vs"] for r in get_db().execute(
+        "SELECT vs FROM verses WHERE lang=? AND bi=? AND ch=? ORDER BY vs",
+        (lang, bi, ch))]
+
+
+def strong_entry(num):
+    """The Strong's dictionary entry dict for a number like 'G26', or None."""
+    if not num:
+        return None
+    row = get_db().execute(
+        "SELECT entry FROM strongs WHERE num=?", (num,)).fetchone()
+    return json.loads(row["entry"]) if row else None
+
+
+def strong_verses(num, limit=9):
+    """KJV (bi, ch, vs) verses containing this Strong's number, in order.
+    Fetches one extra so the caller can drop the verse the reader came
+    from and still show a full 8."""
+    return [(r["bi"], r["ch"], r["vs"]) for r in get_db().execute(
+        "SELECT bi, ch, vs FROM strong_refs WHERE strong=?"
+        " ORDER BY bi, ch, vs LIMIT ?", (num, limit))]
+
+
+def word_strong_ranking(lang, key):
+    """Strong's numbers a word comes from, most frequent first. The seq
+    column preserves first-occurrence order, so ties rank exactly as the
+    original Counter.most_common() ranked them."""
+    if not key:
+        return []
+    return [r["strong"] for r in get_db().execute(
+        "SELECT strong FROM word_strongs WHERE lang=? AND word=?"
+        " ORDER BY cnt DESC, seq ASC LIMIT 5", (lang, key))]
+
+
 WORD_STRIP = re.compile(r"[^\wáéíóúüñà-ÿ'-]", re.UNICODE)
 
 
 def word_key(w):
     return WORD_STRIP.sub("", w.lower()).strip("'-")
-
-
-for lang, bible in BIBLES.items():
-    for bi, book in enumerate(bible, start=1):
-        for ci, chapter in enumerate(book["chapters"], start=1):
-            for vi, segments in enumerate(chapter, start=1):
-                text = verse_text(segments)
-                toks = set()
-                for w, s in segments:
-                    k = word_key(w)
-                    if k:
-                        toks.add(k)
-                        if s:
-                            WORD_STRONGS[lang][k][norm_strong(s)] += 1
-                    if lang == "en" and s:
-                        STRONG_VERSES[norm_strong(s)].append((bi, ci, vi))
-                VERSE_TOKENS[lang].append((bi, ci, vi, toks, text))
-for num in STRONG_VERSES:  # de-duplicate, keep order
-    STRONG_VERSES[num] = list(dict.fromkeys(STRONG_VERSES[num]))
 
 # ----------------------------------------------------------------------- i18n
 UI = {
@@ -324,18 +367,18 @@ def read(book, chapter):
     t = UI[lang]
     if not (1 <= book <= 66):
         return redirect(url_for("home", lang=lang))
-    chapters = BIBLES[lang][book - 1]["chapters"]
-    chapter = max(1, min(chapter, len(chapters)))
-    verses = chapters[chapter - 1]
+    n_chapters = chapter_count(lang, book)
+    chapter = max(1, min(chapter, n_chapters))
+    verses = chapter_verse_numbers(lang, book, chapter)
     body = f"<h2>{html.escape(BOOK_NAMES[lang][book - 1])} {chapter}</h2>"
     body += f"<p class='muted'>{t['tap_hint']}</p>"
-    for vi, _seg in enumerate(verses, start=1):
+    for vi in verses:
         body += (f"<p class='verse'><span class='vn'>{vi}</span>"
                  f"{verse_html(lang, book, chapter, vi)}</p>")
     nav = "<p>"
     if chapter > 1:
         nav += f'<a class="btn dark" href="/read/{book}/{chapter - 1}?lang={lang}">{t["prev"]} {t["chapter"]}</a>'
-    if chapter < len(chapters):
+    if chapter < n_chapters:
         nav += f'<a class="btn dark" href="/read/{book}/{chapter + 1}?lang={lang}">{t["next"]} {t["chapter"]}</a>'
     nav += "</p>"
     options = "".join(
@@ -399,11 +442,17 @@ def search():
         words = [w for w in words if w]
         hits = []
         if words:
-            for bi, ci, vi, toks, text in VERSE_TOKENS[lang]:
-                if all(w in toks for w in words):
-                    hits.append((bi, ci, vi, text))
-                    if len(hits) >= 50:
-                        break
+            uniq = list(set(words))
+            ph = ",".join("?" for _ in uniq)
+            rows = get_db().execute(
+                "SELECT t.bi, t.ch, t.vs, v.text FROM tokens t"
+                " JOIN verses v ON v.lang = t.lang AND v.bi = t.bi"
+                " AND v.ch = t.ch AND v.vs = t.vs"
+                f" WHERE t.lang = ? AND t.token IN ({ph})"
+                " GROUP BY t.bi, t.ch, t.vs HAVING COUNT(*) = ?"
+                " ORDER BY t.bi, t.ch, t.vs LIMIT 50",
+                (lang, *uniq, len(uniq))).fetchall()
+            hits = [(r["bi"], r["ch"], r["vs"], r["text"]) for r in rows]
         if hits:
             body += f"<p>{len(hits)} {t['results']}</p>"
             for bi, ci, vi, text in hits:
@@ -419,11 +468,11 @@ def word_card(strong):
     lang = get_lang()
     t = UI[lang]
     num = norm_strong(strong.upper()) if strong else None
-    entry = STRONGS.get(num or "")
+    entry = strong_entry(num)
     if not entry:
         return page(f"<div class='card'><p>{t['not_found']}</p></div>", lang)
     from_ref = request.args.get("from")
-    also = [a for a in (request.args.get("also") or "").split(",") if a in STRONGS]
+    also = [a for a in (request.args.get("also") or "").split(",") if strong_entry(a)]
     lang_line = t["greek"] if num.startswith("G") else t["hebrew"]
     body = "<div class='card'>"
     body += f"<p class='muted'>{num} · {lang_line}</p>"
@@ -439,11 +488,11 @@ def word_card(strong):
         body += f"<p class='muted'>{t['from_def']}: {html.escape(entry['derivation'])}</p>"
     if also:
         chips = "".join(
-            f'<a class="chip" href="/word/{a}?lang={lang}">{a} — {html.escape(STRONGS[a].get("lemma", ""))}</a>'
+            f'<a class="chip" href="/word/{a}?lang={lang}">{a} — {html.escape((strong_entry(a) or {}).get("lemma", ""))}</a>'
             for a in also)
         body += f"<p>{t['also']}:<br>{chips}</p>"
     body += "</div>"
-    refs = STRONG_VERSES.get(num, [])
+    refs = strong_verses(num)
     exclude = None
     if from_ref:
         try:
@@ -466,16 +515,15 @@ def word_lookup():
     t = UI[lang]
     q = (request.args.get("q") or "").strip()
     key = word_key(q)
-    counts = WORD_STRONGS[lang].get(key)
-    if not counts and key:
+    ranked = word_strong_ranking(lang, key)
+    if not ranked and key:
         for suffix in ("eth", "est", "ing", "ed", "es", "s"):
             if key.endswith(suffix) and len(key) > len(suffix) + 2:
-                counts = WORD_STRONGS[lang].get(key[: -len(suffix)])
-                if counts:
+                ranked = word_strong_ranking(lang, key[: -len(suffix)])
+                if ranked:
                     break
-    if not counts:
+    if not ranked:
         return page(f"<div class='card'><p>{t['not_found']}</p></div>", lang)
-    ranked = [n for n, _ in counts.most_common(5)]
     top, rest = ranked[0], ranked[1:]
     url = f"/word/{top}?lang={lang}"
     if rest:
@@ -507,13 +555,17 @@ def retrieve(question, lang, limit=5):
     qwords = [w for w in qwords if len(w) > 2 and w not in stops]
     if not qwords:
         return []
-    scored = []
-    for bi, ci, vi, toks, text in VERSE_TOKENS[lang]:
-        score = sum(1 for w in set(qwords) if w in toks)
-        if score:
-            scored.append((score, bi, ci, vi, text))
-    scored.sort(key=lambda x: (-x[0], x[1], x[2], x[3]))
-    return scored[:limit]
+    uniq = list(set(qwords))
+    ph = ",".join("?" for _ in uniq)
+    rows = get_db().execute(
+        "SELECT t.bi, t.ch, t.vs, COUNT(*) AS score, v.text FROM tokens t"
+        " JOIN verses v ON v.lang = t.lang AND v.bi = t.bi"
+        " AND v.ch = t.ch AND v.vs = t.vs"
+        f" WHERE t.lang = ? AND t.token IN ({ph})"
+        " GROUP BY t.bi, t.ch, t.vs"
+        " ORDER BY score DESC, t.bi, t.ch, t.vs LIMIT ?",
+        (lang, *uniq, limit)).fetchall()
+    return [(r["score"], r["bi"], r["ch"], r["vs"], r["text"]) for r in rows]
 
 
 def ask_ai(question, lang, hits):
@@ -531,7 +583,7 @@ def ask_ai(question, lang, hits):
                 strong_nums.append(n)
     strong_block = ""
     for n in strong_nums[:6]:
-        e = STRONGS.get(n, {})
+        e = strong_entry(n) or {}
         strong_block += (f"{n}: {e.get('lemma', '')} ({e.get('translit', '')}) — "
                          f"KJV: {e.get('kjv_def', '')} — Strong's: {e.get('strongs_def', '')}\n")
     user = (f"Question: {question}\n\nBible verses (KJV) retrieved for this question:\n"
