@@ -1,0 +1,597 @@
+#!/usr/bin/env python3
+"""The Truth - an AI-led Bible study app.
+
+TEACHING RULES (Randy's, non-negotiable):
+  * Every fact comes ONLY from the King James Bible text and Strong's
+    Concordance data, both stored locally under data/. Verses are quoted from
+    those files, never typed from memory.
+  * Plain layman's words - so plain a kid could understand it.
+  * The app does the study work and hands over a FINISHED study.
+    No link-chasing rabbit holes.
+  * Spanish (Reina-Valera 1909) is a first-class language, not an afterthought.
+
+Both Bible texts are Strong's-tagged word by word, so tapping any word in the
+reader opens that word's finished Strong's study card.
+
+Environment variables:
+  OPENAI_API_KEY                 enables the live AI study guide on /ask
+  OPENAI_MODEL                     default: gpt-4o-mini
+  THETRUTH_STRIPE_LINK_MONTHLY    Stripe payment link for the $9.99/mo plan
+  THETRUTH_STRIPE_LINK_ANNUAL     Stripe payment link for the $99/yr plan
+  PORT                            default: 5057
+"""
+import html
+import json
+import os
+import re
+import urllib.request
+from collections import Counter, defaultdict
+from pathlib import Path
+
+from flask import Flask, redirect, render_template_string, request, url_for
+
+BASE = Path(__file__).resolve().parent
+DATA = BASE / "data"
+
+app = Flask(__name__, static_folder=str(BASE / "static"), static_url_path="/static")
+
+# --------------------------------------------------------------------- data
+KJV = json.loads((DATA / "kjv.json").read_text(encoding="utf-8"))
+RV = json.loads((DATA / "rv1909.json").read_text(encoding="utf-8"))
+STRONGS = json.loads((DATA / "strongs.json").read_text(encoding="utf-8"))
+
+BOOKS_EN = [b["name"] for b in KJV]
+BOOKS_ES = [
+    "Génesis", "Éxodo", "Levítico", "Números", "Deuteronomio", "Josué",
+    "Jueces", "Rut", "1 Samuel", "2 Samuel", "1 Reyes", "2 Reyes",
+    "1 Crónicas", "2 Crónicas", "Esdras", "Nehemías", "Ester", "Job",
+    "Salmos", "Proverbios", "Eclesiastés", "Cantares", "Isaías", "Jeremías",
+    "Lamentaciones", "Ezequiel", "Daniel", "Oseas", "Joel", "Amós", "Abdías",
+    "Jonás", "Miqueas", "Nahúm", "Habacuc", "Sofonías", "Hageo", "Zacarías",
+    "Malaquías", "Mateo", "Marcos", "Lucas", "Juan", "Hechos", "Romanos",
+    "1 Corintios", "2 Corintios", "Gálatas", "Efesios", "Filipenses",
+    "Colosenses", "1 Tesalonicenses", "2 Tesalonicenses", "1 Timoteo",
+    "2 Timoteo", "Tito", "Filemón", "Hebreos", "Santiago", "1 Pedro",
+    "2 Pedro", "1 Juan", "2 Juan", "3 Juan", "Judas", "Apocalipsis",
+]
+BIBLES = {"en": KJV, "es": RV}
+BOOK_NAMES = {"en": BOOKS_EN, "es": BOOKS_ES}
+
+
+def norm_strong(s):
+    if not s:
+        return None
+    return s[0] + str(int(s[1:]))
+
+
+def verse_text(segments):
+    return " ".join(w for w, _ in segments)
+
+
+def get_segments(lang, bi, ch, vs):
+    """bi/ch/vs are 1-based."""
+    try:
+        return BIBLES[lang][bi - 1]["chapters"][ch - 1][vs - 1]
+    except (IndexError, KeyError):
+        return None
+
+
+def get_text(lang, bi, ch, vs):
+    seg = get_segments(lang, bi, ch, vs)
+    return verse_text(seg) if seg else ""
+
+
+def ref_label(lang, bi, ch, vs):
+    return f"{BOOK_NAMES[lang][bi - 1]} {ch}:{vs}"
+
+
+# Indexes built once at startup -------------------------------------------
+STRONG_VERSES = defaultdict(list)          # "G26" -> [(bi, ch, vs), ...] (KJV order)
+WORD_STRONGS = {"en": defaultdict(Counter), "es": defaultdict(Counter)}
+VERSE_TOKENS = {"en": [], "es": []}          # (bi, ch, vs, set(tokens), text)
+WORD_STRIP = re.compile(r"[^\wáéíóúüñà-ÿ'-]", re.UNICODE)
+
+
+def word_key(w):
+    return WORD_STRIP.sub("", w.lower()).strip("'-")
+
+
+for lang, bible in BIBLES.items():
+    for bi, book in enumerate(bible, start=1):
+        for ci, chapter in enumerate(book["chapters"], start=1):
+            for vi, segments in enumerate(chapter, start=1):
+                text = verse_text(segments)
+                toks = set()
+                for w, s in segments:
+                    k = word_key(w)
+                    if k:
+                        toks.add(k)
+                        if s:
+                            WORD_STRONGS[lang][k][norm_strong(s)] += 1
+                    if lang == "en" and s:
+                        STRONG_VERSES[norm_strong(s)].append((bi, ci, vi))
+                VERSE_TOKENS[lang].append((bi, ci, vi, toks, text))
+for num in STRONG_VERSES:  # de-duplicate, keep order
+    STRONG_VERSES[num] = list(dict.fromkeys(STRONG_VERSES[num]))
+
+# ----------------------------------------------------------------------- i18n
+UI = {
+    "en": {
+        "tagline": "Thy word is truth. — John 17:17 KJV",
+        "read": "Read the Bible", "search": "Search", "ask": "Ask the Study Guide",
+        "word_study": "Word Study", "book": "Book", "chapter": "Chapter",
+        "prev": "← Previous", "next": "Next →", "go": "Go",
+        "search_ph": "Search the verses, or type a reference like John 3:16",
+        "results": "verses found", "no_results": "No verses matched. Try fewer or different words.",
+        "tap_hint": "Tap any underlined word to see its finished word study.",
+        "price_title": "The Bible is free. The study guide is simple:",
+        "price_body": "Read and search the whole Bible free, forever. The unlimited study guide — ask questions, get finished word studies — is $9.99 a month or $99 a year. No extras, no surprises.",
+        "monthly": "Join — $9.99 / month", "annual": "Join — $99 / year",
+        "coming_soon": "Subscriptions open soon. The Bible, search, and word studies below are free to use right now.",
+        "ask_title": "Ask the Study Guide",
+        "ask_intro": "Ask a question about the Bible. The guide answers only from the King James Bible and Strong's Concordance, and shows you the verses.",
+        "ask_ph": "Example: What does the Bible say about forgiveness?",
+        "ask_btn": "Ask",
+        "guide_note": "The study guide is being connected. For now, here are the verses from the Word that speak to your question — read them for yourself:",
+        "no_verses": "We could not find verses that match that question. Try asking with words the Bible itself uses, like love, faith, forgiveness, or heaven.",
+        "original_word": "The original word", "say_it": "Say it",
+        "kjv_as": "How the King James Bible translates it",
+        "strongs_means": "What Strong's says it means",
+        "from_def": "Where it comes from",
+        "other_verses": "Other key verses with this same word",
+        "greek": "Greek — the language of the New Testament",
+        "hebrew": "Hebrew / Aramaic — the languages of the Old Testament",
+        "study_this": "Study a word", "word_ph": "Type a word, like love or faith",
+        "not_found": "We could not find that word in the Bible text. Try tapping a word while you read — every word in the reader can be studied.",
+        "also": "This word also comes from",
+        "disclaimer": "The Truth teaches from the King James Bible and Strong's Concordance. It does not replace your church or your pastor.",
+        "home": "Home", "chapters": "chapters",
+        "contact": "Questions or help? Write to us:",
+    },
+    "es": {
+        "tagline": "Tu palabra es verdad. — Juan 17:17",
+        "read": "Lee la Biblia", "search": "Buscar", "ask": "Pregunta a la Guía de Estudio",
+        "word_study": "Estudio de Palabras", "book": "Libro", "chapter": "Capítulo",
+        "prev": "← Anterior", "next": "Siguiente →", "go": "Ir",
+        "search_ph": "Busca en los versículos, o escribe una cita como Juan 3:16",
+        "results": "versículos encontrados", "no_results": "Ningún versículo coincidió. Prueba con menos palabras u otras palabras.",
+        "tap_hint": "Toca cualquier palabra subrayada para ver su estudio completo.",
+        "price_title": "La Biblia es gratis. La guía de estudio es sencilla:",
+        "price_body": "Lee y busca toda la Biblia gratis, para siempre. La guía de estudio ilimitada — haz preguntas, recibe estudios completos de palabras — cuesta $9.99 al mes o $99 al año. Sin extras, sin sorpresas.",
+        "monthly": "Únete — $9.99 / mes", "annual": "Únete — $99 / año",
+        "coming_soon": "Las suscripciones abren pronto. La Biblia, la búsqueda y los estudios de palabras de abajo son gratis desde ahora.",
+        "ask_title": "Pregunta a la Guía de Estudio",
+        "ask_intro": "Haz una pregunta sobre la Biblia. La guía responde solamente de la Biblia Reina-Valera 1909 (King James en inglés) y la Concordancia Strong, y te muestra los versículos.",
+        "ask_ph": "Ejemplo: ¿Qué dice la Biblia sobre el perdón?",
+        "ask_btn": "Preguntar",
+        "guide_note": "La guía de estudio se está conectando. Por ahora, aquí están los versículos de la Palabra que hablan de tu pregunta — léelos por ti mismo:",
+        "no_verses": "No pudimos encontrar versículos para esa pregunta. Prueba preguntar con palabras que usa la misma Biblia, como amor, fe, perdón o cielo.",
+        "original_word": "La palabra original", "say_it": "Se dice",
+        "kjv_as": "Cómo la traduce la Biblia",
+        "strongs_means": "Lo que dice Strong que significa",
+        "from_def": "De dónde viene",
+        "other_verses": "Otros versículos clave con esta misma palabra",
+        "greek": "Griego — el idioma del Nuevo Testamento",
+        "hebrew": "Hebreo / arameo — los idiomas del Antiguo Testamento",
+        "study_this": "Estudia una palabra", "word_ph": "Escribe una palabra, como amor o fe",
+        "not_found": "No pudimos encontrar esa palabra en el texto de la Biblia. Prueba tocando una palabra mientras lees — cada palabra del lector se puede estudiar.",
+        "also": "Esta palabra también viene de",
+        "disclaimer": "The Truth enseña de la Biblia King James y la Concordancia de Strong. No reemplaza a tu iglesia ni a tu pastor.",
+        "home": "Inicio", "chapters": "capítulos",
+        "contact": "¿Preguntas o ayuda? Escríbenos:",
+    },
+}
+
+
+def get_lang():
+    lang = request.args.get("lang") or request.cookies.get("tt_lang") or "en"
+    return lang if lang in ("en", "es") else "en"
+
+
+# ------------------------------------------------------------------ templates
+CSS = """
+* { box-sizing: border-box; }
+body { margin:0; font-family: Georgia, 'Times New Roman', serif; background:#f7f3ea; color:#1c2434; }
+header { background:#10182b; color:#f3e9cf; padding:14px 18px; display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+header img { height:52px; width:52px; border-radius:12px; }
+header .brand { font-size:26px; font-weight:bold; letter-spacing:1px; }
+header nav { margin-left:auto; display:flex; gap:8px; flex-wrap:wrap; }
+header nav a, .langbtn { color:#10182b; background:#c9a227; text-decoration:none; padding:8px 13px; border-radius:8px; font-weight:bold; font-size:15px; border:0; cursor:pointer; }
+header nav a.plain, .langbtn { background:#f3e9cf; }
+main { max-width:860px; margin:0 auto; padding:22px 16px 40px; }
+.hero { text-align:center; padding:18px 0 6px; }
+.hero img { width:190px; height:190px; border-radius:36px; }
+.hero h1 { font-size:44px; margin:10px 0 2px; letter-spacing:1px; }
+.tagline { font-style:italic; font-size:19px; color:#5a4a1f; margin:2px 0 14px; }
+.card { background:#fff; border:1px solid #ddd2b8; border-radius:12px; padding:18px; margin:14px 0; box-shadow:0 1px 3px rgba(16,24,43,.08); }
+.btn { display:inline-block; background:#c9a227; color:#10182b; padding:11px 18px; border-radius:9px; text-decoration:none; font-weight:bold; border:0; cursor:pointer; font-size:16px; margin:4px 4px 4px 0; }
+.btn.dark { background:#10182b; color:#f3e9cf; }
+input[type=text], select { font-size:16px; padding:10px; border:1px solid #b8ab84; border-radius:8px; }
+input[type=text] { width:min(520px, 90%); }
+.verse { line-height:1.75; font-size:18px; margin:0 0 10px; }
+.verse .vn { color:#a07d10; font-size:12px; vertical-align:super; margin-right:4px; font-weight:bold; }
+.verse a.w { color:inherit; text-decoration:underline dotted #c9a227 2px; text-underline-offset:3px; }
+.verse a.w:hover { background:#fdf3d0; }
+.ref { font-weight:bold; color:#10182b; }
+.result { padding:10px 0; border-bottom:1px solid #eee3c8; }
+.bigword { font-size:30px; }
+.muted { color:#6b6250; }
+footer { background:#10182b; color:#cfc39f; text-align:center; padding:18px 14px; font-size:14px; }
+.chip { display:inline-block; background:#f3e9cf; border:1px solid #c9a227; border-radius:20px; padding:4px 12px; margin:3px; text-decoration:none; color:#10182b; font-size:14px; }
+.bookgrid { columns:3; column-gap:18px; }
+.bookgrid a { display:block; padding:3px 0; color:#1c2434; text-decoration:none; }
+.bookgrid a:hover { text-decoration:underline; }
+@media (max-width:640px){ .bookgrid{ columns:2; } .hero h1{ font-size:34px; } }
+"""
+
+BASE_TMPL = """<!DOCTYPE html>
+<html lang="{{ lang }}"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Truth — {{ t.tagline }}</title><style>{{ css }}</style></head>
+<body>
+<header>
+  <a href="/?lang={{ lang }}"><img src="/static/logo.png" alt="The Truth logo"></a>
+  <div class="brand">THE TRUTH</div>
+  <nav>
+    <a href="/read/43/1?lang={{ lang }}">{{ t.read }}</a>
+    <a href="/search?lang={{ lang }}">{{ t.search }}</a>
+    <a href="/ask?lang={{ lang }}">{{ t.ask }}</a>
+    {% if lang == 'en' %}<a class="plain" href="{{ toggle_url }}">Español</a>
+    {% else %}<a class="plain" href="{{ toggle_url }}">English</a>{% endif %}
+  </nav>
+</header>
+<main>{{ body|safe }}</main>
+<footer>{{ t.disclaimer }}<br>King James Bible · Reina-Valera 1909 · Strong's Concordance<br>
+{{ t.contact }} <a href="mailto:thestandardgloryshop@gmail.com" style="color:#c9a227">thestandardgloryshop@gmail.com</a></footer>
+</body></html>"""
+
+
+def page(body, lang):
+    t = UI[lang]
+    path = request.path
+    qs = {k: v for k, v in request.args.items() if k != "lang"}
+    qs["lang"] = "es" if lang == "en" else "en"
+    toggle = path + "?" + "&".join(f"{k}={v}" for k, v in qs.items())
+    out = render_template_string(BASE_TMPL, lang=lang, t=t, css=CSS, body=body, toggle_url=toggle)
+    resp = app.make_response(out)
+    resp.set_cookie("tt_lang", lang, max_age=60 * 60 * 24 * 365)
+    return resp
+
+
+def verse_html(lang, bi, ch, vs, link_words=True):
+    seg = get_segments(lang, bi, ch, vs)
+    if seg is None:
+        return ""
+    parts = []
+    for w, s in seg:
+        ew = html.escape(w)
+        if s and link_words:
+            parts.append(
+                f'<a class="w" href="/word/{norm_strong(s)}?lang={lang}&from={bi}-{ch}-{vs}">{ew}</a>')
+        else:
+            parts.append(ew)
+    return " ".join(parts)
+
+
+# --------------------------------------------------------------------- routes
+@app.route("/")
+def home():
+    lang = get_lang()
+    t = UI[lang]
+    monthly = os.environ.get("THETRUTH_STRIPE_LINK_MONTHLY")
+    annual = os.environ.get("THETRUTH_STRIPE_LINK_ANNUAL")
+    if monthly or annual:
+        btns = ""
+        if monthly:
+            btns += f'<a class="btn" href="{html.escape(monthly)}">{t["monthly"]}</a>'
+        if annual:
+            btns += f'<a class="btn dark" href="{html.escape(annual)}">{t["annual"]}</a>'
+        price_inner = f"<h3>{t['price_title']}</h3><p>{t['price_body']}</p>{btns}"
+    else:
+        price_inner = (f"<h3>{t['price_title']}</h3><p>{t['price_body']}</p>"
+                       f"<p><em>{t['coming_soon']}</em></p>")
+    books = "".join(
+        f'<a href="/read/{i}/1?lang={lang}">{html.escape(BOOK_NAMES[lang][i - 1])}</a>'
+        for i in range(1, 67))
+    body = f"""
+    <div class="hero">
+      <img src="/static/logo.png" alt="The Truth logo">
+      <h1>THE TRUTH</h1>
+      <p class="tagline">{t['tagline']}</p>
+    </div>
+    <div class="card">
+      <form action="/search" method="get">
+        <input type="hidden" name="lang" value="{lang}">
+        <input type="text" name="q" placeholder="{t['search_ph']}">
+        <button class="btn" type="submit">{t['search']}</button>
+      </form>
+      <form action="/word-lookup" method="get" style="margin-top:10px">
+        <input type="hidden" name="lang" value="{lang}">
+        <input type="text" name="q" placeholder="{t['word_ph']}">
+        <button class="btn dark" type="submit">{t['study_this']}</button>
+      </form>
+      <p class="muted">{t['tap_hint']}</p>
+    </div>
+    <div class="card">{price_inner}</div>
+    <div class="card"><h3>{t['read']}</h3><div class="bookgrid">{books}</div></div>
+    """
+    return page(body, lang)
+
+
+@app.route("/read/<int:book>/<int:chapter>")
+def read(book, chapter):
+    lang = get_lang()
+    t = UI[lang]
+    if not (1 <= book <= 66):
+        return redirect(url_for("home", lang=lang))
+    chapters = BIBLES[lang][book - 1]["chapters"]
+    chapter = max(1, min(chapter, len(chapters)))
+    verses = chapters[chapter - 1]
+    body = f"<h2>{html.escape(BOOK_NAMES[lang][book - 1])} {chapter}</h2>"
+    body += f"<p class='muted'>{t['tap_hint']}</p>"
+    for vi, _seg in enumerate(verses, start=1):
+        body += (f"<p class='verse'><span class='vn'>{vi}</span>"
+                 f"{verse_html(lang, book, chapter, vi)}</p>")
+    nav = "<p>"
+    if chapter > 1:
+        nav += f'<a class="btn dark" href="/read/{book}/{chapter - 1}?lang={lang}">{t["prev"]} {t["chapter"]}</a>'
+    if chapter < len(chapters):
+        nav += f'<a class="btn dark" href="/read/{book}/{chapter + 1}?lang={lang}">{t["next"]} {t["chapter"]}</a>'
+    nav += "</p>"
+    options = "".join(
+        f'<option value="{i}" {"selected" if i == book else ""}>{html.escape(BOOK_NAMES[lang][i - 1])}</option>'
+        for i in range(1, 67))
+    picker = (f'<form action="/goto" method="get"><input type="hidden" name="lang" value="{lang}">'
+              f'<select name="book">{options}</select> '
+              f'<input type="text" name="chapter" size="3" value="{chapter}"> '
+              f'<button class="btn" type="submit">{t["go"]}</button></form>')
+    return page(picker + body + nav, lang)
+
+
+@app.route("/goto")
+def goto():
+    lang = get_lang()
+    try:
+        book = int(request.args.get("book", 43))
+        chapter = int(request.args.get("chapter", 1))
+    except ValueError:
+        book, chapter = 43, 1
+    return redirect(f"/read/{book}/{chapter}?lang={lang}")
+
+
+REF_RE = re.compile(r"^\s*(.+?)\s+(\d+)\s*:\s*(\d+)(?:\s*-\s*(\d+))?\s*$")
+
+
+def parse_reference(q, lang):
+    m = REF_RE.match(q)
+    if not m:
+        return None
+    name = re.sub(r"\s+", "", m.group(1).lower())
+    for lg in ("en", "es"):
+        for i, bn in enumerate(BOOK_NAMES[lg], start=1):
+            if re.sub(r"\s+", "", bn.lower()) == name:
+                return (i, int(m.group(2)), int(m.group(3)))
+    return None
+
+
+@app.route("/search")
+def search():
+    lang = get_lang()
+    t = UI[lang]
+    q = (request.args.get("q") or "").strip()
+    body = f"""
+    <div class="card"><form action="/search" method="get">
+      <input type="hidden" name="lang" value="{lang}">
+      <input type="text" name="q" value="{html.escape(q)}" placeholder="{t['search_ph']}">
+      <button class="btn" type="submit">{t['search']}</button></form></div>"""
+    if q:
+        ref = parse_reference(q, lang)
+        if ref:
+            bi, ch, vs = ref
+            seg = get_segments(lang, bi, ch, vs)
+            if seg:
+                body += (f"<div class='card'><p class='ref'>{ref_label(lang, bi, ch, vs)}</p>"
+                         f"<p class='verse'>{verse_html(lang, bi, ch, vs)}</p>"
+                         f"<p><a href='/read/{bi}/{ch}?lang={lang}'>{t['read']} — "
+                         f"{html.escape(BOOK_NAMES[lang][bi - 1])} {ch}</a></p></div>")
+                return page(body, lang)
+        words = [word_key(w) for w in q.split()]
+        words = [w for w in words if w]
+        hits = []
+        if words:
+            for bi, ci, vi, toks, text in VERSE_TOKENS[lang]:
+                if all(w in toks for w in words):
+                    hits.append((bi, ci, vi, text))
+                    if len(hits) >= 50:
+                        break
+        if hits:
+            body += f"<p>{len(hits)} {t['results']}</p>"
+            for bi, ci, vi, text in hits:
+                body += (f"<div class='result'><a class='ref' href='/read/{bi}/{ci}?lang={lang}'>"
+                         f"{ref_label(lang, bi, ci, vi)}</a><br>{html.escape(text)}</div>")
+        else:
+            body += f"<p>{t['no_results']}</p>"
+    return page(body, lang)
+
+
+@app.route("/word/<strong>")
+def word_card(strong):
+    lang = get_lang()
+    t = UI[lang]
+    num = norm_strong(strong.upper()) if strong else None
+    entry = STRONGS.get(num or "")
+    if not entry:
+        return page(f"<div class='card'><p>{t['not_found']}</p></div>", lang)
+    from_ref = request.args.get("from")
+    also = [a for a in (request.args.get("also") or "").split(",") if a in STRONGS]
+    lang_line = t["greek"] if num.startswith("G") else t["hebrew"]
+    body = "<div class='card'>"
+    body += f"<p class='muted'>{num} · {lang_line}</p>"
+    body += f"<p>{t['original_word']}</p><p class='bigword'>{html.escape(entry.get('lemma', ''))}"
+    if entry.get("translit"):
+        body += f"<br><span class='muted'>{t['say_it']}: {html.escape(entry['translit'])}</span>"
+    body += "</p>"
+    if entry.get("kjv_def"):
+        body += f"<p><strong>{t['kjv_as']}:</strong> {html.escape(entry['kjv_def'])}</p>"
+    if entry.get("strongs_def"):
+        body += f"<p><strong>{t['strongs_means']}:</strong> {html.escape(entry['strongs_def'])}</p>"
+    if entry.get("derivation"):
+        body += f"<p class='muted'>{t['from_def']}: {html.escape(entry['derivation'])}</p>"
+    if also:
+        chips = "".join(
+            f'<a class="chip" href="/word/{a}?lang={lang}">{a} — {html.escape(STRONGS[a].get("lemma", ""))}</a>'
+            for a in also)
+        body += f"<p>{t['also']}:<br>{chips}</p>"
+    body += "</div>"
+    refs = STRONG_VERSES.get(num, [])
+    exclude = None
+    if from_ref:
+        try:
+            exclude = tuple(int(x) for x in from_ref.split("-"))
+        except ValueError:
+            exclude = None
+    shown = [r for r in refs if r != exclude][:8]
+    if shown:
+        body += f"<div class='card'><h3>{t['other_verses']}</h3>"
+        for bi, ci, vi in shown:
+            body += (f"<div class='result'><a class='ref' href='/read/{bi}/{ci}?lang={lang}'>"
+                     f"{ref_label(lang, bi, ci, vi)}</a><br>{html.escape(get_text(lang, bi, ci, vi))}</div>")
+        body += "</div>"
+    return page(body, lang)
+
+
+@app.route("/word-lookup")
+def word_lookup():
+    lang = get_lang()
+    t = UI[lang]
+    q = (request.args.get("q") or "").strip()
+    key = word_key(q)
+    counts = WORD_STRONGS[lang].get(key)
+    if not counts and key:
+        for suffix in ("eth", "est", "ing", "ed", "es", "s"):
+            if key.endswith(suffix) and len(key) > len(suffix) + 2:
+                counts = WORD_STRONGS[lang].get(key[: -len(suffix)])
+                if counts:
+                    break
+    if not counts:
+        return page(f"<div class='card'><p>{t['not_found']}</p></div>", lang)
+    ranked = [n for n, _ in counts.most_common(5)]
+    top, rest = ranked[0], ranked[1:]
+    url = f"/word/{top}?lang={lang}"
+    if rest:
+        url += "&also=" + ",".join(rest)
+    return redirect(url)
+
+
+# ------------------------------------------------------------------ ask guide
+STOP_EN = set("what does the bible say about is are was were do did a an the of to in on for and or i me my we you it this that with from by at as be been has have had not no yes can could should would shall will may might must let lets tell me show give".split())
+STOP_ES = set("qué que dice la biblia sobre es son era fue de del en y o un una el los las a con por para mi me nos se su al lo como cuando donde quien quienes está están hay ser no sí di dime muestra".split())
+
+# The answer-assembly rules for the AI guide. The model may ONLY use the
+# verses and Strong's entries retrieved from the local data files and passed
+# to it below. It must never quote a verse from its own memory.
+GUIDE_SYSTEM_PROMPT = """You are the study guide for The Truth, a Bible study app.
+Follow these rules exactly:
+1. Teach ONLY from the Bible verses and Strong's Concordance entries provided in this conversation. Use no other source, no outside knowledge, and no denominational teaching.
+2. Quote verses word-for-word exactly as provided, and give the reference (book chapter:verse) for every verse you use.
+3. Use plain, simple words - so plain a kid could understand. Short sentences.
+4. Give one finished answer. Do not send the reader off to chase other links or books.
+5. If the provided verses do not answer the question, say so plainly, then show the closest verses that were provided.
+6. Never invent a verse, a quotation, or a Strong's meaning.
+7. Answer in the same language as the question (English or Spanish)."""
+
+
+def retrieve(question, lang, limit=5):
+    stops = STOP_ES if lang == "es" else STOP_EN
+    qwords = [word_key(w) for w in question.split()]
+    qwords = [w for w in qwords if len(w) > 2 and w not in stops]
+    if not qwords:
+        return []
+    scored = []
+    for bi, ci, vi, toks, text in VERSE_TOKENS[lang]:
+        score = sum(1 for w in set(qwords) if w in toks)
+        if score:
+            scored.append((score, bi, ci, vi, text))
+    scored.sort(key=lambda x: (-x[0], x[1], x[2], x[3]))
+    return scored[:limit]
+
+
+def ask_ai(question, lang, hits):
+    """Call the AI guide. Returns answer text, or None if unavailable."""
+    key = os.environ.get("OPENAI_API_KEY")
+    if not key or not hits:
+        return None
+    verses_block = "\n".join(
+        f"{ref_label('en', bi, ci, vi)} (KJV): {text}" for _s, bi, ci, vi, text in hits)
+    strong_nums = []
+    for _s, bi, ci, vi, _text in hits:
+        for _w, s in get_segments("en", bi, ci, vi) or []:
+            n = norm_strong(s) if s else None
+            if n and n not in strong_nums:
+                strong_nums.append(n)
+    strong_block = ""
+    for n in strong_nums[:6]:
+        e = STRONGS.get(n, {})
+        strong_block += (f"{n}: {e.get('lemma', '')} ({e.get('translit', '')}) — "
+                         f"KJV: {e.get('kjv_def', '')} — Strong's: {e.get('strongs_def', '')}\n")
+    user = (f"Question: {question}\n\nBible verses (KJV) retrieved for this question:\n"
+            f"{verses_block}\n\nStrong's Concordance entries for key words in those verses:\n"
+            f"{strong_block}")
+    payload = {
+        "model": os.environ.get("OPENAI_MODEL", "gpt-4o-mini"),
+        "temperature": 0.2,
+        "messages": [
+            {"role": "system", "content": GUIDE_SYSTEM_PROMPT},
+            {"role": "user", "content": user},
+        ],
+    }
+    req = urllib.request.Request(
+        "https://api.openai.com/v1/chat/completions",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json", "Authorization": f"Bearer {key}"},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            data = json.loads(r.read().decode("utf-8"))
+        return data["choices"][0]["message"]["content"].strip()
+    except Exception:  # noqa: BLE001 - any failure falls back to verses only
+        return None
+
+
+@app.route("/ask", methods=["GET", "POST"])
+def ask():
+    lang = get_lang()
+    t = UI[lang]
+    q = ""
+    if request.method == "POST":
+        q = (request.form.get("q") or "").strip()
+        lang = request.form.get("lang", lang)
+        t = UI[lang]
+    body = f"""
+    <div class="card"><h2>{t['ask_title']}</h2><p>{t['ask_intro']}</p>
+    <form action="/ask" method="post">
+      <input type="hidden" name="lang" value="{lang}">
+      <input type="text" name="q" value="{html.escape(q)}" placeholder="{t['ask_ph']}">
+      <button class="btn" type="submit">{t['ask_btn']}</button>
+    </form></div>"""
+    if q:
+        hits = retrieve(q, lang)
+        if not hits:
+            body += f"<div class='card'><p>{t['no_verses']}</p></div>"
+        else:
+            answer = ask_ai(q, lang, hits)
+            body += "<div class='card'>"
+            if answer:
+                body += f"<p>{html.escape(answer).replace(chr(10), '<br>')}</p><hr>"
+            else:
+                body += f"<p><em>{t['guide_note']}</em></p>"
+            for _s, bi, ci, vi, _text in hits:
+                body += (f"<div class='result'><a class='ref' href='/read/{bi}/{ci}?lang={lang}'>"
+                         f"{ref_label(lang, bi, ci, vi)}</a>"
+                         f"<p class='verse'>{verse_html(lang, bi, ci, vi)}</p></div>")
+            body += "</div>"
+    return page(body, lang)
+
+
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", "5057")))
