@@ -100,7 +100,24 @@ def get_app_db():
             " id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL,"
             " ref TEXT, body TEXT NOT NULL,"
             " shared INTEGER NOT NULL DEFAULT 0,"
-            " flagged INTEGER NOT NULL DEFAULT 0, created TEXT NOT NULL);")
+            " flagged INTEGER NOT NULL DEFAULT 0, created TEXT NOT NULL);"
+            "CREATE TABLE IF NOT EXISTS groups ("
+            " id INTEGER PRIMARY KEY, name TEXT NOT NULL,"
+            " passage TEXT, invite TEXT UNIQUE NOT NULL,"
+            " owner_id INTEGER NOT NULL, created TEXT NOT NULL);"
+            "CREATE TABLE IF NOT EXISTS group_members ("
+            " group_id INTEGER NOT NULL, user_id INTEGER NOT NULL,"
+            " joined TEXT NOT NULL,"
+            " PRIMARY KEY (group_id, user_id));"
+            "CREATE TABLE IF NOT EXISTS comments ("
+            " id INTEGER PRIMARY KEY, note_id INTEGER NOT NULL,"
+            " user_id INTEGER NOT NULL, body TEXT NOT NULL,"
+            " flagged INTEGER NOT NULL DEFAULT 0,"
+            " created TEXT NOT NULL);")
+        cols = [r[1] for r in
+                con.execute("PRAGMA table_info(notes)").fetchall()]
+        if "group_id" not in cols:
+            con.execute("ALTER TABLE notes ADD COLUMN group_id INTEGER")
         g.appdb = con
     return g.appdb
 
@@ -294,6 +311,24 @@ UI = {
         "notes_member_line": "When you are a member, you can share any of your notes with the other members.",
         "signin_card_t": "Sign in to save notes to your account",
         "signin_card_b": "An account keeps your notes safe and lets them follow you from device to device. Members can also share notes with each other.",
+        "grp_title": "My Study Groups", "grp_open_study": "Study Groups",
+        "grp_create_t": "Start a Study Group", "grp_create_btn": "Create Group",
+        "grp_name_ph": "Group name \u2014 e.g. Tuesday Night Study",
+        "grp_passage_ph": "This week's passage \u2014 e.g. Romans 8",
+        "grp_join_t": "Join a Group", "grp_join_btn": "Join Group", "grp_code_ph": "Invite code",
+        "grp_empty": "You are not in a study group yet. Create one, or join with a friend's invite code.",
+        "grp_create_locked": "Starting a group is a member blessing \u2014 members host, and their friends come study free.",
+        "grp_passage_t": "This Week's Passage", "grp_read_passage": "Read It",
+        "grp_video": "Start Video Study",
+        "grp_video_note": "Opens your group's free video room, provided by Jitsi \u2014 a service churches use worldwide. Only people with your invite code can find the room, and The Truth does not record your study.",
+        "grp_invite": "Invite code \u2014 give it to the friends you want in this study:",
+        "grp_members": "In This Group", "grp_post": "Post to the Group",
+        "grp_comment_ph": "Write a reply...", "grp_comment_btn": "Reply", "grp_replies": "Replies",
+        "grp_newcode": "Get a New Invite Code", "grp_remove": "Remove",
+        "grp_notmember": "You are not in this group. Ask your friend for the invite code and join from the Study Groups page.",
+        "grp_badcode": "That invite code is not right \u2014 check it and try again.",
+        "grp_joined": "Welcome to the group!", "grp_created": "Your group is created \u2014 invite your friends with the code.",
+        "grp_back": "Back to the Study Room",
         "keep_reading": "Keep reading", "sleep_timer": "Sleep timer",
         "timer_off": "Off",
         "listen_note": "Read aloud by your device's voice.",
@@ -396,6 +431,24 @@ UI = {
         "notes_member_line": "Cuando eres miembro, puedes compartir cualquiera de tus notas con los dem\u00e1s miembros.",
         "signin_card_t": "Inicia sesi\u00f3n para guardar notas en tu cuenta",
         "signin_card_b": "Una cuenta mantiene tus notas seguras y hace que te sigan de dispositivo en dispositivo. Los miembros tambi\u00e9n pueden compartir notas entre ellos.",
+        "grp_title": "Mis Grupos de Estudio", "grp_open_study": "Grupos de Estudio",
+        "grp_create_t": "Crea un Grupo de Estudio", "grp_create_btn": "Crear Grupo",
+        "grp_name_ph": "Nombre del grupo \u2014 ej. Estudio del Martes",
+        "grp_passage_ph": "El pasaje de esta semana \u2014 ej. Romanos 8",
+        "grp_join_t": "\u00danete a un Grupo", "grp_join_btn": "Unirme al Grupo", "grp_code_ph": "C\u00f3digo de invitaci\u00f3n",
+        "grp_empty": "A\u00fan no est\u00e1s en un grupo de estudio. Crea uno, o \u00fanete con el c\u00f3digo de un amigo.",
+        "grp_create_locked": "Crear un grupo es una bendici\u00f3n de miembro \u2014 los miembros hospedan, y sus amigos vienen a estudiar gratis.",
+        "grp_passage_t": "El Pasaje de Esta Semana", "grp_read_passage": "Leerlo",
+        "grp_video": "Iniciar Estudio por Video",
+        "grp_video_note": "Abre la sala de video gratuita de tu grupo, provista por Jitsi \u2014 un servicio que iglesias de todo el mundo usan. Solo las personas con tu c\u00f3digo de invitaci\u00f3n pueden encontrar la sala, y The Truth no graba tu estudio.",
+        "grp_invite": "C\u00f3digo de invitaci\u00f3n \u2014 d\u00e1selo a los amigos que quieres en este estudio:",
+        "grp_members": "En Este Grupo", "grp_post": "Publicar en el Grupo",
+        "grp_comment_ph": "Escribe una respuesta...", "grp_comment_btn": "Responder", "grp_replies": "Respuestas",
+        "grp_newcode": "Obtener un C\u00f3digo Nuevo", "grp_remove": "Quitar",
+        "grp_notmember": "No est\u00e1s en este grupo. Pide el c\u00f3digo de invitaci\u00f3n a tu amigo y \u00fanete desde la p\u00e1gina de Grupos de Estudio.",
+        "grp_badcode": "Ese c\u00f3digo de invitaci\u00f3n no es correcto \u2014 rev\u00edsalo e int\u00e9ntalo de nuevo.",
+        "grp_joined": "\u00a1Bienvenido al grupo!", "grp_created": "Tu grupo est\u00e1 creado \u2014 invita a tus amigos con el c\u00f3digo.",
+        "grp_back": "Volver a la Sala de Estudio",
         "keep_reading": "Seguir leyendo", "sleep_timer": "Apagado automático",
         "timer_off": "Sin apagado",
         "listen_note": "Leído en voz alta por la voz de tu dispositivo.",
@@ -876,6 +929,26 @@ def study():
     notice_html = (f"<div class=\"card\"><p><strong>{html.escape(notices[msg])}</strong></p></div>"
                    if msg in notices else "")
     notes_js = ""
+    groups_section = ""
+    if user is not None:
+        _gdb = get_app_db()
+        _grows = _gdb.execute(
+            "SELECT g.* FROM groups g"
+            " JOIN group_members m ON m.group_id = g.id"
+            " WHERE m.user_id = ? ORDER BY g.id DESC",
+            (user["id"],)).fetchall()
+        _glinks = ""
+        for _g in _grows:
+            _glinks += (f"<p><a class=\"btn dark\" href=\"/groups/{_g['id']}?lang={lang}\">"
+                        f"{html.escape(_g['name'])}</a></p>")
+        if not _grows:
+            _glinks = f"<p class=\"muted\">{t['grp_empty']}</p>"
+        groups_section = f"""
+    <div class="card">
+      <h3>{t['grp_title']}</h3>
+      {_glinks}
+      <p><a class="btn" href="/groups?lang={lang}">{t['grp_open_study']}</a></p>
+    </div>"""
     if user is not None:
         db = get_app_db()
         rows = db.execute(
@@ -1024,6 +1097,7 @@ def study():
     </div>
     {notes_section}
     {board_section}
+    {groups_section}
     <div class="card">
       <h3>{t['study_member_t']}</h3>
       <p>{t['study_member_b']}</p>
@@ -1242,6 +1316,372 @@ def admin_member():
                      (val, email))
     db.commit()
     return {"updated": cur.rowcount}
+
+
+# ------------------------------------------------------------ study groups
+def _group_membership(db, user, group_id):
+    g = db.execute("SELECT * FROM groups WHERE id = ?",
+                   (group_id,)).fetchone()
+    if g is None:
+        return None, False
+    m = db.execute(
+        "SELECT * FROM group_members WHERE group_id = ? AND user_id = ?",
+        (group_id, user["id"])).fetchone()
+    return g, m is not None
+
+
+def _new_invite():
+    return secrets.token_urlsafe(8).replace("-", "").replace("_", "")[:8].upper()
+
+
+@app.route("/groups", methods=["GET", "POST"])
+def groups_home():
+    lang = get_lang()
+    t = UI[lang]
+    user = current_user()
+    if user is None:
+        return redirect(f"/login?lang={lang}")
+    db = get_app_db()
+    if request.method == "POST":
+        action = request.form.get("action") or ""
+        if action == "create" and user["member"]:
+            name = (request.form.get("name") or "").strip()
+            passage = (request.form.get("passage") or "").strip()
+            if name:
+                now = datetime.datetime.now().isoformat(timespec="seconds")
+                cur = db.execute(
+                    "INSERT INTO groups (name, passage, invite, owner_id,"
+                    " created) VALUES (?, ?, ?, ?, ?)",
+                    (name[:80], passage[:80], _new_invite(), user["id"], now))
+                db.execute(
+                    "INSERT OR IGNORE INTO group_members"
+                    " (group_id, user_id, joined) VALUES (?, ?, ?)",
+                    (cur.lastrowid, user["id"], now))
+                db.commit()
+                return redirect(f"/groups/{cur.lastrowid}?lang={lang}&msg=created")
+        elif action == "join":
+            code = (request.form.get("code") or "").strip().upper()
+            g = db.execute("SELECT * FROM groups WHERE invite = ?",
+                           (code,)).fetchone()
+            if g is not None:
+                db.execute(
+                    "INSERT OR IGNORE INTO group_members"
+                    " (group_id, user_id, joined) VALUES (?, ?, ?)",
+                    (g["id"], user["id"],
+                     datetime.datetime.now().isoformat(timespec="seconds")))
+                db.commit()
+                return redirect(f"/groups/{g['id']}?lang={lang}&msg=joined")
+            return redirect(f"/groups?lang={lang}&msg=badcode")
+        return redirect(f"/groups?lang={lang}")
+    notices = {"badcode": t["grp_badcode"]}
+    msg = request.args.get("msg") or ""
+    notice_html = (f"<div class=\"card\"><p><strong>{html.escape(notices[msg])}</strong></p></div>"
+                   if msg in notices else "")
+    grows = db.execute(
+        "SELECT g.* FROM groups g JOIN group_members m"
+        " ON m.group_id = g.id WHERE m.user_id = ? ORDER BY g.id DESC",
+        (user["id"],)).fetchall()
+    glist = ""
+    for g in grows:
+        glist += (f"<p><a class=\"btn dark\" href=\"/groups/{g['id']}?lang={lang}\">"
+                  f"{html.escape(g['name'])}</a></p>")
+    if not grows:
+        glist = f"<p class=\"muted\">{t['grp_empty']}</p>"
+    if user["member"]:
+        create_block = f"""
+      <form method="post" action="/groups?lang={lang}">
+        <input type="hidden" name="action" value="create">
+        <p><input type="text" name="name" placeholder="{t['grp_name_ph']}" style="width:100%"></p>
+        <p><input type="text" name="passage" placeholder="{t['grp_passage_ph']}" style="width:100%"></p>
+        <p><button class="btn" type="submit">{t['grp_create_btn']}</button></p>
+      </form>"""
+    else:
+        create_block = f"<p class=\"muted\">{t['grp_create_locked']}</p>"
+    body = f"""
+    {notice_html}
+    <div class="card study">
+      <h3>{t['grp_title']}</h3>
+      {glist}
+    </div>
+    <div class="card">
+      <h3>{t['grp_create_t']}</h3>
+      {create_block}
+    </div>
+    <div class="card">
+      <h3>{t['grp_join_t']}</h3>
+      <form method="post" action="/groups?lang={lang}">
+        <input type="hidden" name="action" value="join">
+        <p><input type="text" name="code" placeholder="{t['grp_code_ph']}" style="width:100%"></p>
+        <p><button class="btn" type="submit">{t['grp_join_btn']}</button></p>
+      </form>
+      <p><a href="/study?lang={lang}">{t['grp_back']}</a></p>
+    </div>
+    """
+    return page(body, lang)
+
+
+@app.route("/join/<code>")
+def join_link(code):
+    lang = get_lang()
+    user = current_user()
+    if user is None:
+        return redirect(f"/login?lang={lang}")
+    db = get_app_db()
+    g = db.execute("SELECT * FROM groups WHERE invite = ?",
+                   (code.strip().upper(),)).fetchone()
+    if g is None:
+        return redirect(f"/groups?lang={lang}&msg=badcode")
+    db.execute(
+        "INSERT OR IGNORE INTO group_members (group_id, user_id, joined)"
+        " VALUES (?, ?, ?)",
+        (g["id"], user["id"],
+         datetime.datetime.now().isoformat(timespec="seconds")))
+    db.commit()
+    return redirect(f"/groups/{g['id']}?lang={lang}&msg=joined")
+
+
+@app.route("/groups/<int:group_id>")
+def group_page(group_id):
+    lang = get_lang()
+    t = UI[lang]
+    user = current_user()
+    if user is None:
+        return redirect(f"/login?lang={lang}")
+    db = get_app_db()
+    g, is_member = _group_membership(db, user, group_id)
+    if g is None:
+        return redirect(f"/groups?lang={lang}")
+    if not is_member:
+        body = f"""
+    <div class="card">
+      <h3>{html.escape(g['name'])}</h3>
+      <p class="muted">{t['grp_notmember']}</p>
+      <p><a class="btn" href="/groups?lang={lang}">{t['grp_join_t']}</a></p>
+    </div>
+    """
+        return page(body, lang)
+    notices = {"created": t["grp_created"], "joined": t["grp_joined"],
+               "reported": t["reported_msg"]}
+    msg = request.args.get("msg") or ""
+    notice_html = (f"<div class=\"card\"><p><strong>{html.escape(notices[msg])}</strong></p></div>"
+                   if msg in notices else "")
+    is_owner = g["owner_id"] == user["id"]
+    passage_block = ""
+    if g["passage"]:
+        q = urllib.parse.quote(g["passage"])
+        passage_block = f"""
+    <div class="card">
+      <h3>{t['grp_passage_t']}</h3>
+      <p><strong>{html.escape(g['passage'])}</strong></p>
+      <p><a class="btn" href="/search?q={q}&lang={lang}">{t['grp_read_passage']}</a></p>
+    </div>"""
+    room = f"thetruth-{g['invite'].lower()}"
+    members = db.execute(
+        "SELECT u.* FROM group_members m JOIN users u ON u.id = m.user_id"
+        " WHERE m.group_id = ? ORDER BY m.joined", (group_id,)).fetchall()
+    mlist = ""
+    for m in members:
+        rm = ""
+        if is_owner and m["id"] != user["id"]:
+            rm = (f" <form method=\"post\" action=\"/groups/{group_id}/remove/{m['id']}\" style=\"display:inline\">"
+                  f"<button class=\"btn dark\" type=\"submit\">{t['grp_remove']}</button></form>")
+        own = " (owner)" if m["id"] == g["owner_id"] else ""
+        mlist += f"<p>{html.escape(m['name'])}{own}{rm}</p>"
+    notes = db.execute(
+        "SELECT n.*, u.name AS author FROM notes n"
+        " JOIN users u ON u.id = n.user_id"
+        " WHERE n.group_id = ? AND n.flagged = 0 ORDER BY n.id DESC",
+        (group_id,)).fetchall()
+    nhtml = ""
+    for n in notes:
+        date = (n["created"] or "")[:10]
+        ref = f" &middot; <strong>{html.escape(n['ref'])}</strong>" if n["ref"] else ""
+        comments = db.execute(
+            "SELECT c.*, u.name AS author FROM comments c"
+            " JOIN users u ON u.id = c.user_id"
+            " WHERE c.note_id = ? AND c.flagged = 0 ORDER BY c.id",
+            (n["id"],)).fetchall()
+        chtml = ""
+        for c in comments:
+            crep = ""
+            if c["user_id"] != user["id"]:
+                crep = (f" <form method=\"post\" action=\"/comments/{c['id']}/report\" style=\"display:inline\">"
+                        f"<button class=\"btn dark\" type=\"submit\">{t['report_btn']}</button></form>")
+            chtml += (f"<div class=\"noteitem\"><div class=\"nd\">{html.escape(c['author'])}</div>"
+                      f"<p style=\"white-space:pre-wrap;margin:4px 0\">{html.escape(c['body'])}</p>{crep}</div>")
+        rep = ""
+        if n["user_id"] != user["id"]:
+            rep = (f" <form method=\"post\" action=\"/notes/{n['id']}/report\" style=\"display:inline\">"
+                   f"<button class=\"btn dark\" type=\"submit\">{t['report_btn']}</button></form>")
+        dele = ""
+        if n["user_id"] == user["id"] or is_owner:
+            dele = (f" <form method=\"post\" action=\"/groups/{group_id}/delnote/{n['id']}\" style=\"display:inline\">"
+                    f"<button class=\"btn dark\" type=\"submit\">{t['study_delete']}</button></form>")
+        nhtml += f"""
+    <div class="noteitem">
+      <div class="nd">{html.escape(n['author'])} &middot; {html.escape(date)}{ref}</div>
+      <p style="white-space:pre-wrap;margin:6px 0">{html.escape(n['body'])}</p>
+      <p>{rep}{dele}</p>
+      <p><strong>{t['grp_replies']}</strong></p>
+      {chtml}
+      <form method="post" action="/notes/{n['id']}/comment">
+        <p><input type="text" name="body" placeholder="{t['grp_comment_ph']}" style="width:100%"></p>
+        <p><button class="btn" type="submit">{t['grp_comment_btn']}</button></p>
+      </form>
+    </div>"""
+    newcode_block = ""
+    if is_owner:
+        newcode_block = f"""
+      <form method="post" action="/groups/{group_id}/newcode">
+        <p><button class="btn dark" type="submit">{t['grp_newcode']}</button></p>
+      </form>"""
+    body = f"""
+    {notice_html}
+    <div class="card study">
+      <h3>{html.escape(g['name'])}</h3>
+      <p>{t['grp_invite']}</p>
+      <p style="font-size:1.5em"><strong>{html.escape(g['invite'])}</strong></p>
+      {newcode_block}
+    </div>
+    {passage_block}
+    <div class="card">
+      <h3>{t['grp_video']}</h3>
+      <p><a class="btn" href="https://meet.jit.si/{room}" target="_blank" rel="noopener">{t['grp_video']}</a></p>
+      <p class="muted">{t['grp_video_note']}</p>
+    </div>
+    <div class="card">
+      <h3>{t['grp_members']}</h3>
+      {mlist}
+    </div>
+    <div class="card">
+      <h3>{t['grp_post']}</h3>
+      <form method="post" action="/groups/{group_id}/notes">
+        <p><input type="text" name="ref" placeholder="{t['study_ref_ph']}" style="width:100%"></p>
+        <p><textarea name="body" rows="4" placeholder="{t['study_note_ph']}"></textarea></p>
+        <p><button class="btn" type="submit">{t['grp_post']}</button></p>
+      </form>
+      {nhtml}
+    </div>
+    <p><a href="/study?lang={lang}">{t['grp_back']}</a></p>
+    """
+    return page(body, lang)
+
+
+@app.route("/groups/<int:group_id>/notes", methods=["POST"])
+def group_add_note(group_id):
+    lang = get_lang()
+    user = current_user()
+    if user is None:
+        return redirect(f"/login?lang={lang}")
+    db = get_app_db()
+    g, is_member = _group_membership(db, user, group_id)
+    if g is None or not is_member:
+        return redirect(f"/groups?lang={lang}")
+    body_text = (request.form.get("body") or "").strip()
+    ref = (request.form.get("ref") or "").strip()
+    if body_text:
+        db.execute(
+            "INSERT INTO notes (user_id, ref, body, group_id, created)"
+            " VALUES (?, ?, ?, ?, ?)",
+            (user["id"], ref, body_text[:4000], group_id,
+             datetime.datetime.now().isoformat(timespec="seconds")))
+        db.commit()
+    return redirect(f"/groups/{group_id}?lang={lang}")
+
+
+@app.route("/notes/<int:note_id>/comment", methods=["POST"])
+def add_comment(note_id):
+    lang = get_lang()
+    user = current_user()
+    if user is None:
+        return redirect(f"/login?lang={lang}")
+    db = get_app_db()
+    n = db.execute("SELECT * FROM notes WHERE id = ?", (note_id,)).fetchone()
+    if n is None or not n["group_id"]:
+        return redirect(f"/study?lang={lang}")
+    g, is_member = _group_membership(db, user, n["group_id"])
+    if g is None or not is_member:
+        return redirect(f"/groups?lang={lang}")
+    body_text = (request.form.get("body") or "").strip()
+    if body_text:
+        db.execute(
+            "INSERT INTO comments (note_id, user_id, body, created)"
+            " VALUES (?, ?, ?, ?)",
+            (note_id, user["id"], body_text[:2000],
+             datetime.datetime.now().isoformat(timespec="seconds")))
+        db.commit()
+    return redirect(f"/groups/{n['group_id']}?lang={lang}")
+
+
+@app.route("/comments/<int:comment_id>/report", methods=["POST"])
+def report_comment(comment_id):
+    lang = get_lang()
+    user = current_user()
+    if user is None:
+        return redirect(f"/login?lang={lang}")
+    db = get_app_db()
+    c = db.execute("SELECT * FROM comments WHERE id = ?",
+                   (comment_id,)).fetchone()
+    if c is not None:
+        db.execute("UPDATE comments SET flagged = 1 WHERE id = ?",
+                   (comment_id,))
+        db.commit()
+        n = db.execute("SELECT * FROM notes WHERE id = ?",
+                       (c["note_id"],)).fetchone()
+        if n is not None and n["group_id"]:
+            return redirect(f"/groups/{n['group_id']}?lang={lang}&msg=reported")
+    return redirect(f"/study?lang={lang}&msg=reported")
+
+
+@app.route("/groups/<int:group_id>/delnote/<int:note_id>", methods=["POST"])
+def group_delete_note(group_id, note_id):
+    lang = get_lang()
+    user = current_user()
+    if user is None:
+        return redirect(f"/login?lang={lang}")
+    db = get_app_db()
+    g, is_member = _group_membership(db, user, group_id)
+    if g is not None and is_member:
+        n = db.execute("SELECT * FROM notes WHERE id = ? AND group_id = ?",
+                       (note_id, group_id)).fetchone()
+        if n is not None and (n["user_id"] == user["id"]
+                              or g["owner_id"] == user["id"]):
+            db.execute("DELETE FROM comments WHERE note_id = ?", (note_id,))
+            db.execute("DELETE FROM notes WHERE id = ?", (note_id,))
+            db.commit()
+    return redirect(f"/groups/{group_id}?lang={lang}")
+
+
+@app.route("/groups/<int:group_id>/remove/<int:member_id>", methods=["POST"])
+def group_remove_member(group_id, member_id):
+    lang = get_lang()
+    user = current_user()
+    if user is None:
+        return redirect(f"/login?lang={lang}")
+    db = get_app_db()
+    g, _im = _group_membership(db, user, group_id)
+    if (g is not None and g["owner_id"] == user["id"]
+            and member_id != user["id"]):
+        db.execute(
+            "DELETE FROM group_members WHERE group_id = ? AND user_id = ?",
+            (group_id, member_id))
+        db.commit()
+    return redirect(f"/groups/{group_id}?lang={lang}")
+
+
+@app.route("/groups/<int:group_id>/newcode", methods=["POST"])
+def group_new_code(group_id):
+    lang = get_lang()
+    user = current_user()
+    if user is None:
+        return redirect(f"/login?lang={lang}")
+    db = get_app_db()
+    g, _im = _group_membership(db, user, group_id)
+    if g is not None and g["owner_id"] == user["id"]:
+        db.execute("UPDATE groups SET invite = ? WHERE id = ?",
+                   (_new_invite(), group_id))
+        db.commit()
+    return redirect(f"/groups/{group_id}?lang={lang}")
 
 
 @app.route("/")
