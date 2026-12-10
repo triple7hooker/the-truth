@@ -1420,11 +1420,39 @@ def admin_backup():
         return ("Not found", 404)
     db = get_app_db()
     users = [dict(r) for r in db.execute(
-        "SELECT id, name, email, member, created FROM users"
+        "SELECT id, name, email, pw, member, created FROM users"
         " ORDER BY id").fetchall()]
-    notes = [dict(r) for r in db.execute(
-        "SELECT * FROM notes ORDER BY id").fetchall()]
-    return {"users": users, "notes": notes}
+    out = {"users": users}
+    for tbl in ("notes", "groups", "group_members", "comments", "live_notice"):
+        out[tbl] = [dict(r) for r in db.execute(
+            f"SELECT * FROM {tbl} ORDER BY 1").fetchall()]
+    return out
+
+
+@app.route("/admin/restore", methods=["POST"])
+def admin_restore():
+    data = request.get_json(silent=True) or {}
+    if not _hash_ok(data.get("key") or "", ADMIN_KEY_SHA256):
+        return ("Not found", 404)
+    db = get_app_db()
+    done = {}
+    for tbl in ("users", "groups", "group_members", "notes", "comments",
+                "live_notice"):
+        rows = data.get(tbl) or []
+        cols = [r[1] for r in db.execute(f"PRAGMA table_info({tbl})")]
+        n = 0
+        for row in rows:
+            use = [c for c in cols if c in row]
+            if not use:
+                continue
+            cur = db.execute(
+                f"INSERT OR IGNORE INTO {tbl} ({', '.join(use)})"
+                f" VALUES ({', '.join('?' for _ in use)})",
+                [row[c] for c in use])
+            n += cur.rowcount
+        done[tbl] = n
+    db.commit()
+    return {"restored": done}
 
 
 @app.route("/admin/member", methods=["POST"])
