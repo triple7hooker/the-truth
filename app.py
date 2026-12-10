@@ -174,8 +174,8 @@ UI = {
         "keep_reading": "Keep reading", "sleep_timer": "Sleep timer",
         "timer_off": "Off",
         "listen_note": "Read aloud by your device's voice.",
-        "price_title": "The Bible is free. The study guide is simple:",
-        "price_body": "Read and search the whole Bible free, forever. The unlimited study guide — ask questions, get finished word studies — is $9.99 a month or $99 a year. No extras, no surprises.",
+        "price_title": "What is free — and what you pay for:",
+        "price_body": "FREE, always: read the whole Bible in English and Spanish, search it, tap any word to see its original Greek or Hebrew meaning, and listen to it read aloud. The Bible itself is never for sale.<br><br>YOU PAY FOR THE STUDY GUIDE: ask a question and get a finished answer, taught from the verses — $9.99 a month or $99 a year.<br><br>Plain and honest: right now the guide is still open to everyone while we finish building member accounts. Joining today supports The Truth and keeps the Bible free for people who cannot pay. When member accounts are ready, your subscription becomes your unlimited key — same price, nothing more to buy. Cancel anytime by emailing thestandardgloryshop@gmail.com.",
         "monthly": "Join — $9.99 / month", "annual": "Join — $99 / year",
         "coming_soon": "Subscriptions open soon. The Bible, search, and word studies below are free to use right now.",
         "spirit_line": "The best teacher is the Holy Spirit. 'He will guide you into all truth.' — John 16:13 (KJV). This app only points you to the Word.",
@@ -225,8 +225,8 @@ UI = {
         "keep_reading": "Seguir leyendo", "sleep_timer": "Apagado automático",
         "timer_off": "Sin apagado",
         "listen_note": "Leído en voz alta por la voz de tu dispositivo.",
-        "price_title": "La Biblia es gratis. La guía de estudio es sencilla:",
-        "price_body": "Lee y busca toda la Biblia gratis, para siempre. La guía de estudio ilimitada — haz preguntas, recibe estudios completos de palabras — cuesta $9.99 al mes o $99 al año. Sin extras, sin sorpresas.",
+        "price_title": "Lo que es gratis — y lo que pagas:",
+        "price_body": "GRATIS, siempre: lee toda la Biblia en inglés y español, búscala, toca cualquier palabra para ver su significado original en griego o hebreo, y escúchala en voz alta. La Biblia misma nunca está en venta.<br><br>PAGAS POR LA GUÍA DE ESTUDIO: haz una pregunta y recibe una respuesta completa, enseñada desde los versículos — $9.99 al mes o $99 al año.<br><br>Con toda honestidad: por ahora la guía sigue abierta para todos mientras terminamos de construir las cuentas de miembros. Unirte hoy apoya a The Truth y mantiene la Biblia gratis para las personas que no pueden pagar. Cuando las cuentas de miembros estén listas, tu suscripción se convierte en tu llave ilimitada — el mismo precio, nada más que comprar. Cancela cuando quieras escribiendo a thestandardgloryshop@gmail.com.",
         "monthly": "Únete — $9.99 / mes", "annual": "Únete — $99 / año",
         "coming_soon": "Las suscripciones abren pronto. La Biblia, la búsqueda y los estudios de palabras de abajo son gratis desde ahora.",
         "spirit_line": "El mejor maestro es el Espíritu Santo. 'Él os guiará á toda verdad.' — Juan 16:13. Esta aplicación solo te señala la Palabra.",
@@ -392,10 +392,28 @@ LISTEN_JS = """
     if (!hasSpeech()) return null;
     var vs = speechSynthesis.getVoices() || [];
     var prefix = speechLang.split("-")[0].toLowerCase();
+    var full = speechLang.toLowerCase();
+    var good = ["natural", "neural", "premium", "enhanced", "google",
+                "samantha", "jenny", "aria", "guy", "christopher", "eric",
+                "michelle", "sabina", "dalia", "jorge", "elvira", "helena"];
+    var best = null, bestScore = -1;
     for (var i = 0; i < vs.length; i++) {
-      if (vs[i].lang && vs[i].lang.toLowerCase().indexOf(prefix) === 0) return vs[i];
+      var vlang = (vs[i].lang || "").toLowerCase().replace("_", "-");
+      if (vlang.indexOf(prefix) !== 0) continue;
+      var name = (vs[i].name || "").toLowerCase();
+      var score = 0;
+      if (vlang === full) score += 4;
+      for (var j = 0; j < good.length; j++) {
+        if (name.indexOf(good[j]) >= 0) score += 3;
+      }
+      if (name.indexOf("compact") >= 0 || name.indexOf("eloquence") >= 0) score -= 3;
+      if (score > bestScore) { bestScore = score; best = vs[i]; }
     }
-    return null;
+    return best;
+  }
+  if (hasSpeech()) {
+    speechSynthesis.getVoices();
+    if ("onvoiceschanged" in speechSynthesis) speechSynthesis.onvoiceschanged = function () {};
   }
 
   function highlight(n) {
@@ -424,6 +442,7 @@ LISTEN_JS = """
     var v = verses[idx];
     var u = new SpeechSynthesisUtterance(v.text);
     u.lang = speechLang;
+    u.rate = 0.92;
     var voice = pickVoice();
     if (voice) u.voice = voice;
     u.onstart = function () { if (sess === session) highlight(v.n); };
