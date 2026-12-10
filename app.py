@@ -293,7 +293,10 @@ UI = {
         "study_ask_b": "Bring your question, and get a finished answer taught straight from the verses.",
         "study_ask_btn": "Ask a Question",
         "study_teach_t": "Teachings",
-        "study_teach_b": "Foundations of Faith \u2014 a 3-part teaching: Faith Hears, Faith Believes Not Feels, and Faith Stands. Coming very soon.",
+        "study_teach_b": "Foundations of Faith \u2014 a 3-part teaching on how faith comes, how it believes, and how it stands. Press play and study along.",
+        "teach_p1": "Part 1 \u2014 Faith Hears",
+        "teach_p2": "Part 2 \u2014 Faith Believes, Not Feels",
+        "teach_p3": "Part 3 \u2014 Faith Stands",
         "study_notes_t": "My Study Notes",
         "study_notes_b": "Write what God shows you, and save it here. Plain and honest: your notes are saved on this device \u2014 this phone or computer \u2014 and they will be right here when you come back on it.",
         "study_ref_ph": "Reference (optional) \u2014 e.g. John 3:16",
@@ -425,7 +428,10 @@ UI = {
         "study_ask_b": "Trae tu pregunta y recibe una respuesta completa, ense\u00f1ada directamente desde los vers\u00edculos.",
         "study_ask_btn": "Hacer una Pregunta",
         "study_teach_t": "Ense\u00f1anzas",
-        "study_teach_b": "Fundamentos de la Fe \u2014 una ense\u00f1anza en 3 partes: La Fe Escucha, La Fe Cree y No Siente, y La Fe Permanece. Muy pronto.",
+        "study_teach_b": "Fundamentos de la Fe \u2014 una ense\u00f1anza en 3 partes sobre c\u00f3mo viene la fe, c\u00f3mo cree y c\u00f3mo permanece. Dale reproducir y estudia con nosotros.",
+        "teach_p1": "Parte 1 \u2014 La Fe Escucha",
+        "teach_p2": "Parte 2 \u2014 La Fe Cree, No Siente",
+        "teach_p3": "Parte 3 \u2014 La Fe Permanece",
         "study_notes_t": "Mis Notas de Estudio",
         "study_notes_b": "Escribe lo que Dios te muestra y gu\u00e1rdalo aqu\u00ed. Con toda honestidad: tus notas se guardan en este dispositivo \u2014 este tel\u00e9fono o computadora \u2014 y estar\u00e1n aqu\u00ed cuando vuelvas en \u00e9l.",
         "study_ref_ph": "Referencia (opcional) \u2014 ej. Juan 3:16",
@@ -1204,6 +1210,12 @@ def study():
     <div class="card">
       <h3>{t['study_teach_t']}</h3>
       <p>{t['study_teach_b']}</p>
+      <p><strong>{t['teach_p1']}</strong></p>
+      <video controls preload="none" style="width:100%;border-radius:12px;background:#000" src="/teachings/faith-part1.mp4"></video>
+      <p><strong>{t['teach_p2']}</strong></p>
+      <video controls preload="none" style="width:100%;border-radius:12px;background:#000" src="/teachings/faith-part2.mp4"></video>
+      <p><strong>{t['teach_p3']}</strong></p>
+      <video controls preload="none" style="width:100%;border-radius:12px;background:#000" src="/teachings/faith-part3.mp4"></video>
     </div>
     {live_section}
     {notes_section}
@@ -1792,6 +1804,16 @@ def group_new_code(group_id):
                    (_new_invite(), group_id))
         db.commit()
     return redirect(f"/groups/{group_id}?lang={lang}")
+
+
+@app.route("/teachings/<fname>")
+def teachings_file(fname):
+    user = current_user()
+    if user is None or not user["member"]:
+        return redirect("/login")
+    if fname not in ("faith-part1.mp4", "faith-part2.mp4", "faith-part3.mp4"):
+        return ("Not found", 404)
+    return send_from_directory(str(Path(__file__).parent / "videos"), fname)
 
 
 @app.route("/teach", methods=["GET", "POST"])
