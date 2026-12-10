@@ -80,7 +80,7 @@ def _close_db(_exc):
 # hashed with werkzeug. The blessing code and the admin key are stored
 # only as SHA-256 digests, never in plain text.
 APP_DB_PATH = DATA / "app.db"
-BLESSING_CODE_SHA256 = "854237b35e31e2400f280aae08b507627c975a1203aa80cc9799e65e9ffc7c97"
+BLESSING_CODE_SHA256 = "605a97557c0ed5b47acfe227e60609346eaf536b672658758961e48269db6a96"  # sha256 of the blessing code, lowercased
 ADMIN_KEY_SHA256 = "836cc30281698a75090d26c721ed6edfed9bd79349061f09222a1a9e16066bab"
 
 
@@ -123,6 +123,10 @@ def get_app_db():
             con.execute("ALTER TABLE notes ADD COLUMN group_id INTEGER")
         g.appdb = con
     return g.appdb
+
+
+def _blessing_ok(code):
+    return _hash_ok((code or "").strip().lower(), BLESSING_CODE_SHA256)
 
 
 def _hash_ok(value, digest):
@@ -1233,7 +1237,7 @@ def signup():
                         (email,)).fetchone():
             err = t["acct_err_email"]
         else:
-            member = 1 if _hash_ok(code, BLESSING_CODE_SHA256) else 0
+            member = 1 if _blessing_ok(code) else 0
             cur = db.execute(
                 "INSERT INTO users (name, email, pw, member, created)"
                 " VALUES (?, ?, ?, ?, ?)",
@@ -1389,7 +1393,7 @@ def apply_code():
     if user is None:
         return redirect(f"/login?lang={lang}")
     code = (request.form.get("code") or "").strip()
-    if _hash_ok(code, BLESSING_CODE_SHA256):
+    if _blessing_ok(code):
         db = get_app_db()
         db.execute("UPDATE users SET member = 1 WHERE id = ?",
                    (user["id"],))
