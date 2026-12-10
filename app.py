@@ -34,6 +34,9 @@ import urllib.request
 from pathlib import Path
 
 from flask import Flask, g, redirect, render_template_string, request, send_from_directory, url_for
+import hashlib
+import secrets
+from werkzeug.security import check_password_hash, generate_password_hash
 
 BASE = Path(__file__).resolve().parent
 DATA = BASE / "data"
@@ -66,6 +69,73 @@ def _close_db(_exc):
     db = g.pop("db", None)
     if db is not None:
         db.close()
+    adb = g.pop("appdb", None)
+    if adb is not None:
+        adb.close()
+
+
+# ------------------------------------------------------------- accounts
+# Accounts, sessions, and study notes live in a SEPARATE writable SQLite
+# file (data/app.db) so the Bible database stays read-only. Passwords are
+# hashed with werkzeug. The blessing code and the admin key are stored
+# only as SHA-256 digests, never in plain text.
+APP_DB_PATH = DATA / "app.db"
+BLESSING_CODE_SHA256 = "854237b35e31e2400f280aae08b507627c975a1203aa80cc9799e65e9ffc7c97"
+ADMIN_KEY_SHA256 = "836cc30281698a75090d26c721ed6edfed9bd79349061f09222a1a9e16066bab"
+
+
+def get_app_db():
+    if "appdb" not in g:
+        con = sqlite3.connect(APP_DB_PATH)
+        con.row_factory = sqlite3.Row
+        con.executescript(
+            "CREATE TABLE IF NOT EXISTS users ("
+            " id INTEGER PRIMARY KEY, name TEXT NOT NULL,"
+            " email TEXT UNIQUE NOT NULL, pw TEXT NOT NULL,"
+            " member INTEGER NOT NULL DEFAULT 0, created TEXT NOT NULL);"
+            "CREATE TABLE IF NOT EXISTS sessions ("
+            " token TEXT PRIMARY KEY, user_id INTEGER NOT NULL,"
+            " created TEXT NOT NULL);"
+            "CREATE TABLE IF NOT EXISTS notes ("
+            " id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL,"
+            " ref TEXT, body TEXT NOT NULL,"
+            " shared INTEGER NOT NULL DEFAULT 0,"
+            " flagged INTEGER NOT NULL DEFAULT 0, created TEXT NOT NULL);")
+        g.appdb = con
+    return g.appdb
+
+
+def _hash_ok(value, digest):
+    if not value:
+        return False
+    return hashlib.sha256(value.strip().encode("utf-8")).hexdigest() == digest
+
+
+def current_user():
+    tok = request.cookies.get("tt_session")
+    if not tok:
+        return None
+    db = get_app_db()
+    return db.execute(
+        "SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id"
+        " WHERE s.token = ?", (tok,)).fetchone()
+
+
+def _start_session(user_id):
+    db = get_app_db()
+    tok = secrets.token_urlsafe(32)
+    db.execute("INSERT INTO sessions (token, user_id, created)"
+               " VALUES (?, ?, ?)",
+               (tok, user_id,
+                datetime.datetime.now().isoformat(timespec="seconds")))
+    db.commit()
+    return tok
+
+
+def _session_cookie(resp, tok):
+    resp.set_cookie("tt_session", tok, max_age=90 * 24 * 3600,
+                    httponly=True, samesite="Lax")
+    return resp
 
 
 def _load_book_names():
@@ -197,7 +267,33 @@ UI = {
         "study_save": "Save Note", "study_delete": "Delete",
         "study_empty": "No notes yet. Your first note will appear here.",
         "study_member_t": "This room is supported by members",
-        "study_member_b": "The Bible and the devotionals are free for everybody, always. Members keep it that way. Joining is $9.99 a month or $99 a year \u2014 and while member accounts are being finished, this room is open to everyone.",
+        "study_member_b": "The Bible and the devotionals are free for everybody, always. Members keep it that way \u2014 and members can share notes with each other here. Joining is $9.99 a month or $99 a year. After you join, email us at thestandardgloryshop@gmail.com and we will turn on your member sharing \u2014 or use a blessing code if Randy gave you one.",
+        "acct_signup_t": "Create Your Account", "acct_login_t": "Sign In",
+        "acct_name": "Your name", "acct_email": "Email",
+        "acct_pw": "Password (8 or more characters)",
+        "acct_code": "Blessing code (only if Randy gave you one)",
+        "acct_signup_btn": "Create Account", "acct_login_btn": "Sign In",
+        "acct_have": "Already have an account?", "acct_new": "New here?",
+        "acct_out": "Sign Out", "acct_in_as": "Signed in as",
+        "acct_member_badge": "Member",
+        "acct_err_email": "That email is already registered \u2014 try signing in instead.",
+        "acct_err_pw": "Your password needs at least 8 characters.",
+        "acct_err_fields": "Please fill in your name, email, and a password.",
+        "acct_err_login": "Email or password not right \u2014 try again.",
+        "acct_welcome_note": "With an account, your notes save here and follow you on any device you sign in on.",
+        "notes_share": "Share with members", "notes_unshare": "Stop sharing",
+        "notes_shared_tag": "Shared with members",
+        "board_t": "Notes Shared by Members",
+        "board_empty": "No shared notes yet \u2014 yours could be the first.",
+        "board_locked": "Members share their study notes with each other here. Join, and this board opens to you.",
+        "report_btn": "Report",
+        "reported_msg": "Thanks \u2014 that note is hidden until it has been reviewed.",
+        "apply_code_t": "Have a blessing code from Randy?", "apply_btn": "Apply Code",
+        "code_ok": "Blessing received \u2014 you are a member now. Welcome!",
+        "code_bad": "That code is not right \u2014 check it and try again.",
+        "notes_member_line": "When you are a member, you can share any of your notes with the other members.",
+        "signin_card_t": "Sign in to save notes to your account",
+        "signin_card_b": "An account keeps your notes safe and lets them follow you from device to device. Members can also share notes with each other.",
         "keep_reading": "Keep reading", "sleep_timer": "Sleep timer",
         "timer_off": "Off",
         "listen_note": "Read aloud by your device's voice.",
@@ -273,7 +369,33 @@ UI = {
         "study_save": "Guardar Nota", "study_delete": "Borrar",
         "study_empty": "A\u00fan no hay notas. Tu primera nota aparecer\u00e1 aqu\u00ed.",
         "study_member_t": "Esta sala la sostienen los miembros",
-        "study_member_b": "La Biblia y los devocionales son gratis para todos, siempre. Los miembros hacen que siga as\u00ed. Unirse cuesta $9.99 al mes o $99 al a\u00f1o \u2014 y mientras se terminan las cuentas de miembros, esta sala est\u00e1 abierta para todos.",
+        "study_member_b": "La Biblia y los devocionales son gratis para todos, siempre. Los miembros hacen que siga as\u00ed \u2014 y los miembros pueden compartir notas entre ellos aqu\u00ed. Unirse cuesta $9.99 al mes o $99 al a\u00f1o. Despu\u00e9s de unirte, escr\u00edbenos a thestandardgloryshop@gmail.com y activaremos tu compartir de miembro \u2014 o usa un c\u00f3digo de bendici\u00f3n si Randy te dio uno.",
+        "acct_signup_t": "Crea Tu Cuenta", "acct_login_t": "Iniciar Sesi\u00f3n",
+        "acct_name": "Tu nombre", "acct_email": "Correo electr\u00f3nico",
+        "acct_pw": "Contrase\u00f1a (8 caracteres o m\u00e1s)",
+        "acct_code": "C\u00f3digo de bendici\u00f3n (solo si Randy te dio uno)",
+        "acct_signup_btn": "Crear Cuenta", "acct_login_btn": "Iniciar Sesi\u00f3n",
+        "acct_have": "\u00bfYa tienes una cuenta?", "acct_new": "\u00bfNuevo aqu\u00ed?",
+        "acct_out": "Cerrar Sesi\u00f3n", "acct_in_as": "Sesi\u00f3n iniciada como",
+        "acct_member_badge": "Miembro",
+        "acct_err_email": "Ese correo ya est\u00e1 registrado \u2014 intenta iniciar sesi\u00f3n.",
+        "acct_err_pw": "Tu contrase\u00f1a necesita al menos 8 caracteres.",
+        "acct_err_fields": "Por favor completa tu nombre, correo y una contrase\u00f1a.",
+        "acct_err_login": "El correo o la contrase\u00f1a no son correctos \u2014 int\u00e9ntalo de nuevo.",
+        "acct_welcome_note": "Con una cuenta, tus notas se guardan aqu\u00ed y te siguen en cualquier dispositivo donde inicies sesi\u00f3n.",
+        "notes_share": "Compartir con miembros", "notes_unshare": "Dejar de compartir",
+        "notes_shared_tag": "Compartida con miembros",
+        "board_t": "Notas Compartidas por Miembros",
+        "board_empty": "A\u00fan no hay notas compartidas \u2014 la tuya podr\u00eda ser la primera.",
+        "board_locked": "Los miembros comparten aqu\u00ed sus notas de estudio entre ellos. \u00danete, y este tablero se abre para ti.",
+        "report_btn": "Reportar",
+        "reported_msg": "Gracias \u2014 esa nota est\u00e1 oculta hasta que sea revisada.",
+        "apply_code_t": "\u00bfTienes un c\u00f3digo de bendici\u00f3n de Randy?", "apply_btn": "Aplicar C\u00f3digo",
+        "code_ok": "\u00a1Bendici\u00f3n recibida \u2014 ya eres miembro. \u00a1Bienvenido!",
+        "code_bad": "Ese c\u00f3digo no es correcto \u2014 rev\u00edsalo e int\u00e9ntalo de nuevo.",
+        "notes_member_line": "Cuando eres miembro, puedes compartir cualquiera de tus notas con los dem\u00e1s miembros.",
+        "signin_card_t": "Inicia sesi\u00f3n para guardar notas en tu cuenta",
+        "signin_card_b": "Una cuenta mantiene tus notas seguras y hace que te sigan de dispositivo en dispositivo. Los miembros tambi\u00e9n pueden compartir notas entre ellos.",
         "keep_reading": "Seguir leyendo", "sleep_timer": "Apagado automático",
         "timer_off": "Sin apagado",
         "listen_note": "Leído en voz alta por la voz de tu dispositivo.",
@@ -354,6 +476,7 @@ textarea { width:100%; font-size:16px; padding:10px; border:1px solid #b8ab84; b
 .btn.dark { background:#10182b; color:#f3e9cf; }
 input[type=text], select { font-size:16px; padding:10px; border:1px solid #b8ab84; border-radius:8px; }
 input[type=text] { width:min(520px, 90%); }
+input[type=password], input[type=email] { font-size:16px; padding:10px; border:1px solid #b8ab84; border-radius:8px; width:min(520px, 90%); }
 .verse { line-height:1.75; font-size:18px; margin:0 0 10px; }
 .verse .vn { color:#a07d10; font-size:12px; vertical-align:super; margin-right:4px; font-weight:bold; }
 .verse a.w { color:inherit; text-decoration:underline dotted #c9a227 2px; text-underline-offset:3px; }
@@ -739,6 +862,7 @@ def devotional():
 def study():
     lang = get_lang()
     t = UI[lang]
+    user = current_user()
     monthly = os.environ.get("THETRUTH_STRIPE_LINK_MONTHLY")
     annual = os.environ.get("THETRUTH_STRIPE_LINK_ANNUAL")
     btns = ""
@@ -746,7 +870,89 @@ def study():
         btns += f'<a class="btn" href="{html.escape(monthly)}">{t["monthly"]}</a>'
     if annual:
         btns += f'<a class="btn dark" href="{html.escape(annual)}">{t["annual"]}</a>'
-    notes_js = """<script>
+    notices = {"code_ok": t["code_ok"], "code_bad": t["code_bad"],
+               "reported": t["reported_msg"]}
+    msg = request.args.get("msg") or ""
+    notice_html = (f"<div class=\"card\"><p><strong>{html.escape(notices[msg])}</strong></p></div>"
+                   if msg in notices else "")
+    notes_js = ""
+    if user is not None:
+        db = get_app_db()
+        rows = db.execute(
+            "SELECT * FROM notes WHERE user_id = ? ORDER BY id DESC",
+            (user["id"],)).fetchall()
+        items = ""
+        for n in rows:
+            date = (n["created"] or "")[:10]
+            ref = f" &middot; <strong>{html.escape(n['ref'])}</strong>" if n["ref"] else ""
+            controls = ""
+            if user["member"]:
+                if n["shared"]:
+                    controls += (f"<span class=\"chip\">{t['notes_shared_tag']}</span> "
+                                 f"<form method=\"post\" action=\"/notes/{n['id']}/unshare\" style=\"display:inline\">"
+                                 f"<button class=\"btn dark\" type=\"submit\">{t['notes_unshare']}</button></form> ")
+                else:
+                    controls += (f"<form method=\"post\" action=\"/notes/{n['id']}/share\" style=\"display:inline\">"
+                                 f"<button class=\"btn\" type=\"submit\">{t['notes_share']}</button></form> ")
+            controls += (f"<form method=\"post\" action=\"/notes/{n['id']}/delete\" style=\"display:inline\">"
+                         f"<button class=\"btn dark\" type=\"submit\">{t['study_delete']}</button></form>")
+            items += (f"<div class=\"noteitem\"><div class=\"nd\">{html.escape(date)}{ref}</div>"
+                      f"<p style=\"white-space:pre-wrap;margin:6px 0\">{html.escape(n['body'])}</p>{controls}</div>")
+        if not rows:
+            items = f"<p class=\"muted\">{t['study_empty']}</p>"
+        member_line = "" if user["member"] else f"<p class=\"muted\">{t['notes_member_line']}</p>"
+        notes_section = f"""
+    <div class="card">
+      <h3>{t['study_notes_t']}</h3>
+      <p class="muted">{t['acct_welcome_note']}</p>
+      <form method="post" action="/notes">
+        <p><input type="text" name="ref" placeholder="{t['study_ref_ph']}" style="width:100%"></p>
+        <p><textarea name="body" rows="5" placeholder="{t['study_note_ph']}"></textarea></p>
+        <p><button class="btn" type="submit">{t['study_save']}</button></p>
+      </form>
+      {member_line}
+      {items}
+    </div>"""
+        if user["member"]:
+            brows = db.execute(
+                "SELECT n.*, u.name AS author FROM notes n"
+                " JOIN users u ON u.id = n.user_id"
+                " WHERE n.shared = 1 AND n.flagged = 0"
+                " ORDER BY n.id DESC LIMIT 100").fetchall()
+            bitems = ""
+            for n in brows:
+                date = (n["created"] or "")[:10]
+                ref = f" &middot; <strong>{html.escape(n['ref'])}</strong>" if n["ref"] else ""
+                rep = ""
+                if n["user_id"] != user["id"]:
+                    rep = (f"<form method=\"post\" action=\"/notes/{n['id']}/report\" style=\"display:inline\">"
+                           f"<button class=\"btn dark\" type=\"submit\">{t['report_btn']}</button></form>")
+                bitems += (f"<div class=\"noteitem\"><div class=\"nd\">{html.escape(n['author'])} &middot; {html.escape(date)}{ref}</div>"
+                           f"<p style=\"white-space:pre-wrap;margin:6px 0\">{html.escape(n['body'])}</p>{rep}</div>")
+            if not brows:
+                bitems = f"<p class=\"muted\">{t['board_empty']}</p>"
+            board_section = f"""
+    <div class="card">
+      <h3>{t['board_t']}</h3>
+      {bitems}
+    </div>"""
+        else:
+            board_section = f"""
+    <div class="card">
+      <h3>{t['board_t']}</h3>
+      <p class="muted">{t['board_locked']}</p>
+      {btns}
+      <p><strong>{t['apply_code_t']}</strong></p>
+      <form method="post" action="/apply-code">
+        <p><input type="text" name="code" placeholder="{t['acct_code']}"></p>
+        <p><button class="btn" type="submit">{t['apply_btn']}</button></p>
+      </form>
+    </div>"""
+        badge = f" &middot; <span class=\"chip\">{t['acct_member_badge']}</span>" if user["member"] else ""
+        account_line = (f"<div class=\"card\"><p>{t['acct_in_as']} <strong>{html.escape(user['name'])}</strong>{badge}"
+                        f" &middot; <a href=\"/logout?lang={lang}\">{t['acct_out']}</a></p></div>")
+    else:
+        notes_js = """<script>
 (function(){
   var KEY='tt_notes_v1';
   function load(){ try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch(e){ return []; } }
@@ -783,12 +989,30 @@ def study():
   render();
 })();
 </script>"""
-    notes_js = notes_js.replace("EMPTY_STR", json.dumps(t["study_empty"])).replace("DEL_STR", json.dumps(t["study_delete"]))
+        notes_js = notes_js.replace("EMPTY_STR", json.dumps(t["study_empty"])).replace("DEL_STR", json.dumps(t["study_delete"]))
+        notes_section = f"""
+    <div class="card">
+      <h3>{t['study_notes_t']}</h3>
+      <p class="muted">{t['study_notes_b']}</p>
+      <p><input type="text" id="ttNoteRef" placeholder="{t['study_ref_ph']}" style="width:100%"></p>
+      <p><textarea id="ttNoteText" rows="5" placeholder="{t['study_note_ph']}"></textarea></p>
+      <p><button class="btn" type="button" id="ttNoteSave">{t['study_save']}</button></p>
+      <div id="ttNotes"></div>
+    </div>"""
+        board_section = f"""
+    <div class="card">
+      <h3>{t['signin_card_t']}</h3>
+      <p>{t['signin_card_b']}</p>
+      <p><a class="btn" href="/login?lang={lang}">{t['acct_login_btn']}</a> <a class="btn dark" href="/signup?lang={lang}">{t['acct_signup_btn']}</a></p>
+    </div>"""
+        account_line = ""
     body = f"""
+    {notice_html}
     <div class="card study">
       <h3>{t['study_title']}</h3>
       <p>{t['study_welcome']}</p>
     </div>
+    {account_line}
     <div class="card">
       <h3>{t['study_ask_t']}</h3>
       <p>{t['study_ask_b']}</p>
@@ -798,14 +1022,8 @@ def study():
       <h3>{t['study_teach_t']}</h3>
       <p>{t['study_teach_b']}</p>
     </div>
-    <div class="card">
-      <h3>{t['study_notes_t']}</h3>
-      <p class="muted">{t['study_notes_b']}</p>
-      <p><input type="text" id="ttNoteRef" placeholder="{t['study_ref_ph']}" style="width:100%"></p>
-      <p><textarea id="ttNoteText" rows="5" placeholder="{t['study_note_ph']}"></textarea></p>
-      <p><button class="btn" type="button" id="ttNoteSave">{t['study_save']}</button></p>
-      <div id="ttNotes"></div>
-    </div>
+    {notes_section}
+    {board_section}
     <div class="card">
       <h3>{t['study_member_t']}</h3>
       <p>{t['study_member_b']}</p>
@@ -814,6 +1032,216 @@ def study():
     {notes_js}
     """
     return page(body, lang)
+
+
+@app.route("/signup", methods=["GET", "POST"])
+def signup():
+    lang = get_lang()
+    t = UI[lang]
+    err = ""
+    if request.method == "POST":
+        name = (request.form.get("name") or "").strip()
+        email = (request.form.get("email") or "").strip().lower()
+        pw = request.form.get("password") or ""
+        code = (request.form.get("code") or "").strip()
+        db = get_app_db()
+        if not name or "@" not in email or not pw:
+            err = t["acct_err_fields"]
+        elif len(pw) < 8:
+            err = t["acct_err_pw"]
+        elif db.execute("SELECT id FROM users WHERE email = ?",
+                        (email,)).fetchone():
+            err = t["acct_err_email"]
+        else:
+            member = 1 if _hash_ok(code, BLESSING_CODE_SHA256) else 0
+            cur = db.execute(
+                "INSERT INTO users (name, email, pw, member, created)"
+                " VALUES (?, ?, ?, ?, ?)",
+                (name, email, generate_password_hash(pw), member,
+                 datetime.datetime.now().isoformat(timespec="seconds")))
+            db.commit()
+            tok = _start_session(cur.lastrowid)
+            return _session_cookie(redirect(f"/study?lang={lang}"), tok)
+    err_html = f"<p><strong style=\"color:#b00020\">{html.escape(err)}</strong></p>" if err else ""
+    body = f"""
+    <div class="card">
+      <h3>{t['acct_signup_t']}</h3>
+      <p class="muted">{t['acct_welcome_note']}</p>
+      {err_html}
+      <form method="post" action="/signup?lang={lang}">
+        <p><input type="text" name="name" placeholder="{t['acct_name']}" style="width:100%"></p>
+        <p><input type="email" name="email" placeholder="{t['acct_email']}" style="width:100%"></p>
+        <p><input type="password" name="password" placeholder="{t['acct_pw']}" style="width:100%"></p>
+        <p><input type="text" name="code" placeholder="{t['acct_code']}" style="width:100%"></p>
+        <p><button class="btn" type="submit">{t['acct_signup_btn']}</button></p>
+      </form>
+      <p class="muted">{t['acct_have']} <a href="/login?lang={lang}">{t['acct_login_btn']}</a></p>
+    </div>
+    """
+    return page(body, lang)
+
+
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    lang = get_lang()
+    t = UI[lang]
+    err = ""
+    if request.method == "POST":
+        email = (request.form.get("email") or "").strip().lower()
+        pw = request.form.get("password") or ""
+        db = get_app_db()
+        row = db.execute("SELECT * FROM users WHERE email = ?",
+                         (email,)).fetchone()
+        if row is not None and check_password_hash(row["pw"], pw):
+            tok = _start_session(row["id"])
+            return _session_cookie(redirect(f"/study?lang={lang}"), tok)
+        err = t["acct_err_login"]
+    err_html = f"<p><strong style=\"color:#b00020\">{html.escape(err)}</strong></p>" if err else ""
+    body = f"""
+    <div class="card">
+      <h3>{t['acct_login_t']}</h3>
+      {err_html}
+      <form method="post" action="/login?lang={lang}">
+        <p><input type="email" name="email" placeholder="{t['acct_email']}" style="width:100%"></p>
+        <p><input type="password" name="password" placeholder="{t['acct_pw']}" style="width:100%"></p>
+        <p><button class="btn" type="submit">{t['acct_login_btn']}</button></p>
+      </form>
+      <p class="muted">{t['acct_new']} <a href="/signup?lang={lang}">{t['acct_signup_btn']}</a></p>
+    </div>
+    """
+    return page(body, lang)
+
+
+@app.route("/logout")
+def logout():
+    lang = get_lang()
+    tok = request.cookies.get("tt_session")
+    if tok:
+        db = get_app_db()
+        db.execute("DELETE FROM sessions WHERE token = ?", (tok,))
+        db.commit()
+    resp = redirect(f"/?lang={lang}")
+    resp.delete_cookie("tt_session")
+    return resp
+
+
+@app.route("/notes", methods=["POST"])
+def add_note():
+    lang = get_lang()
+    user = current_user()
+    if user is None:
+        return redirect(f"/login?lang={lang}")
+    body_text = (request.form.get("body") or "").strip()
+    ref = (request.form.get("ref") or "").strip()
+    if body_text:
+        db = get_app_db()
+        db.execute(
+            "INSERT INTO notes (user_id, ref, body, created)"
+            " VALUES (?, ?, ?, ?)",
+            (user["id"], ref, body_text[:4000],
+             datetime.datetime.now().isoformat(timespec="seconds")))
+        db.commit()
+    return redirect(f"/study?lang={lang}")
+
+
+def _own_note(db, user, note_id):
+    return db.execute("SELECT * FROM notes WHERE id = ? AND user_id = ?",
+                      (note_id, user["id"])).fetchone()
+
+
+@app.route("/notes/<int:note_id>/share", methods=["POST"])
+def share_note(note_id):
+    lang = get_lang()
+    user = current_user()
+    if user is None:
+        return redirect(f"/login?lang={lang}")
+    if user["member"]:
+        db = get_app_db()
+        if _own_note(db, user, note_id):
+            db.execute("UPDATE notes SET shared = 1 WHERE id = ?",
+                       (note_id,))
+            db.commit()
+    return redirect(f"/study?lang={lang}")
+
+
+@app.route("/notes/<int:note_id>/unshare", methods=["POST"])
+def unshare_note(note_id):
+    lang = get_lang()
+    user = current_user()
+    if user is None:
+        return redirect(f"/login?lang={lang}")
+    db = get_app_db()
+    if _own_note(db, user, note_id):
+        db.execute("UPDATE notes SET shared = 0 WHERE id = ?", (note_id,))
+        db.commit()
+    return redirect(f"/study?lang={lang}")
+
+
+@app.route("/notes/<int:note_id>/delete", methods=["POST"])
+def delete_note(note_id):
+    lang = get_lang()
+    user = current_user()
+    if user is None:
+        return redirect(f"/login?lang={lang}")
+    db = get_app_db()
+    if _own_note(db, user, note_id):
+        db.execute("DELETE FROM notes WHERE id = ?", (note_id,))
+        db.commit()
+    return redirect(f"/study?lang={lang}")
+
+
+@app.route("/notes/<int:note_id>/report", methods=["POST"])
+def report_note(note_id):
+    lang = get_lang()
+    user = current_user()
+    if user is None:
+        return redirect(f"/login?lang={lang}")
+    db = get_app_db()
+    db.execute("UPDATE notes SET flagged = 1 WHERE id = ?", (note_id,))
+    db.commit()
+    return redirect(f"/study?lang={lang}&msg=reported")
+
+
+@app.route("/apply-code", methods=["POST"])
+def apply_code():
+    lang = get_lang()
+    user = current_user()
+    if user is None:
+        return redirect(f"/login?lang={lang}")
+    code = (request.form.get("code") or "").strip()
+    if _hash_ok(code, BLESSING_CODE_SHA256):
+        db = get_app_db()
+        db.execute("UPDATE users SET member = 1 WHERE id = ?",
+                   (user["id"],))
+        db.commit()
+        return redirect(f"/study?lang={lang}&msg=code_ok")
+    return redirect(f"/study?lang={lang}&msg=code_bad")
+
+
+@app.route("/admin/backup")
+def admin_backup():
+    if not _hash_ok(request.args.get("key") or "", ADMIN_KEY_SHA256):
+        return ("Not found", 404)
+    db = get_app_db()
+    users = [dict(r) for r in db.execute(
+        "SELECT id, name, email, member, created FROM users"
+        " ORDER BY id").fetchall()]
+    notes = [dict(r) for r in db.execute(
+        "SELECT * FROM notes ORDER BY id").fetchall()]
+    return {"users": users, "notes": notes}
+
+
+@app.route("/admin/member", methods=["POST"])
+def admin_member():
+    if not _hash_ok(request.form.get("key") or "", ADMIN_KEY_SHA256):
+        return ("Not found", 404)
+    email = (request.form.get("email") or "").strip().lower()
+    val = 1 if (request.form.get("set") or "1") == "1" else 0
+    db = get_app_db()
+    cur = db.execute("UPDATE users SET member = ? WHERE email = ?",
+                     (val, email))
+    db.commit()
+    return {"updated": cur.rowcount}
 
 
 @app.route("/")
