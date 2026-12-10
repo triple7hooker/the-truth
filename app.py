@@ -180,6 +180,7 @@ UI = {
         "dev_share": "Send this to someone God puts on your heart",
         "dev_foryou": "A devotional for you:", "dev_copy": "Share / Copy Link", "dev_copied": "Link copied!",
         "dev_share_btn": "\u2934 Share This Devotional",
+        "dev_pick": "Two devotionals \u2014 pick yours:",
         "keep_reading": "Keep reading", "sleep_timer": "Sleep timer",
         "timer_off": "Off",
         "listen_note": "Read aloud by your device's voice.",
@@ -238,6 +239,7 @@ UI = {
         "dev_share": "Envía esto a alguien que Dios ponga en tu corazón",
         "dev_foryou": "Un devocional para ti:", "dev_copy": "Compartir / Copiar enlace", "dev_copied": "¡Enlace copiado!",
         "dev_share_btn": "\u2934 Comparte Este Devocional",
+        "dev_pick": "Dos devocionales \u2014 elige el tuyo:",
         "keep_reading": "Seguir leyendo", "sleep_timer": "Apagado automático",
         "timer_off": "Sin apagado",
         "listen_note": "Leído en voz alta por la voz de tu dispositivo.",
@@ -649,16 +651,17 @@ def devotional():
     else:
         dateline = f"<p class=\"muted\">{html.escape(today.strftime('%d/%m/%Y'))}</p>"
     switcher = (
+        f"<p class=\"muted\">{t['dev_pick']}</p>"
         f"<p>"
-        f"<a class=\"btn{' dark' if track != 'daily' else ''}\" href=\"/devotional?lang={lang}\">{t['dev_title']}</a> "
-        f"<a class=\"btn{' dark' if track != 'wigglesworth' else ''}\" href=\"/devotional?track=wigglesworth&lang={lang}\">{t['dev_wigg']}</a>"
+        f"<a class=\"btn{' dark' if track != 'daily' else ''}\" href=\"/devotional?lang={lang}\">1. {t['dev_title']}</a> "
+        f"<a class=\"btn{' dark' if track != 'wigglesworth' else ''}\" href=\"/devotional?track=wigglesworth&lang={lang}\">2. {t['dev_wigg']}</a>"
         f"</p>")
     if track == "wigglesworth":
         qi = 4 if lang == "en" else 5
         pi = 6 if lang == "en" else 7
         body = f"""
     <div class="card">
-      <h3>{t['dev_wigg']}</h3>
+      <h3>2. {t['dev_wigg']}</h3>
       {switcher}
       {dateline}
       <h4>{html.escape(ref)}</h4>
@@ -676,7 +679,7 @@ def devotional():
     pi = 6 if lang == "en" else 7
     body = f"""
     <div class="card">
-      <h3>{t['dev_title']}</h3>
+      <h3>1. {t['dev_title']}</h3>
       {switcher}
       {dateline}
       <h4>{html.escape(ref)}</h4>
@@ -729,8 +732,9 @@ def home():
     dev_inner = (f"<h3>{t['dev_today']}</h3><h4>{html.escape(devotional_ref(lang, dev))}</h4>"
                  f"<p><em>{html.escape(get_text(lang, dev[0], dev[1], dev[2]))}</em></p>"
                  f"<p>{html.escape(dev_teaser)}</p>"
-                 f"<p><a class=\"btn\" href=\"/devotional?lang={lang}\">{t['dev_title']}</a> "
-                 f"<a class=\"btn dark\" href=\"/devotional?track=wigglesworth&lang={lang}\">{t['dev_wigg']}</a></p>")
+                 f"<p class=\"muted\">{t['dev_pick']}</p>"
+                 f"<p><a class=\"btn\" href=\"/devotional?lang={lang}\">1. {t['dev_title']}</a> "
+                 f"<a class=\"btn dark\" href=\"/devotional?track=wigglesworth&lang={lang}\">2. {t['dev_wigg']}</a></p>")
     books = "".join(
         f'<a href="/read/{i}/1?lang={lang}">{html.escape(BOOK_NAMES[lang][i - 1])}</a>'
         for i in range(1, 67))
