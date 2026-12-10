@@ -297,7 +297,7 @@ UI = {
         "study_save": "Save Note", "study_delete": "Delete",
         "study_empty": "No notes yet. Your first note will appear here.",
         "study_member_t": "This room is supported by members",
-        "study_member_b": "The Bible and the devotionals are free for everybody, always. Members keep it that way \u2014 and members can share notes with each other here. Joining is $9.99 a month or $99 a year. After you join, email us at thestandardgloryshop@gmail.com and we will turn on your member sharing \u2014 or use a blessing code if Randy gave you one.",
+        "study_member_b": "Thank you for standing with this ministry. The Bible and the devotionals stay free for everybody because members like you carry the cost. Your shared notes, your study groups, and the live teachings all live here in this room.",
         "acct_signup_t": "Create Your Account", "acct_login_t": "Sign In",
         "acct_name": "Your name", "acct_email": "Email",
         "acct_pw": "Password (8 or more characters)",
@@ -347,6 +347,13 @@ UI = {
         "live_listen": "Join and Listen",
         "live_notice_t": "Next Live Teaching",
         "live_locked": "Live teachings are for members. Join, and you can listen in.",
+        "room_locked_t": "The Study Room Is for Members",
+        "room_locked_b": "This is where members study together \u2014 shared notes, study groups, teachings, and live sessions with Randy. Membership is handled in one place only: the Join section on the home page.",
+        "room_locked_joined": "Just joined? Enter your blessing code on your Account page, or email us and we will turn your membership on.",
+        "room_home_btn": "Go to the Home Page",
+        "read_t": "Read the Bible Here",
+        "read_note_btn": "Write a Note on This Passage",
+        "read_full": "Open in the full Reader (with Listen)",
         "keep_reading": "Keep reading", "sleep_timer": "Sleep timer",
         "timer_off": "Off",
         "listen_note": "Read aloud by your device's voice.",
@@ -422,7 +429,7 @@ UI = {
         "study_save": "Guardar Nota", "study_delete": "Borrar",
         "study_empty": "A\u00fan no hay notas. Tu primera nota aparecer\u00e1 aqu\u00ed.",
         "study_member_t": "Esta sala la sostienen los miembros",
-        "study_member_b": "La Biblia y los devocionales son gratis para todos, siempre. Los miembros hacen que siga as\u00ed \u2014 y los miembros pueden compartir notas entre ellos aqu\u00ed. Unirse cuesta $9.99 al mes o $99 al a\u00f1o. Despu\u00e9s de unirte, escr\u00edbenos a thestandardgloryshop@gmail.com y activaremos tu compartir de miembro \u2014 o usa un c\u00f3digo de bendici\u00f3n si Randy te dio uno.",
+        "study_member_b": "Gracias por apoyar este ministerio. La Biblia y los devocionales siguen gratis para todos porque miembros como t\u00fa cargan el costo. Tus notas compartidas, tus grupos de estudio y las ense\u00f1anzas en vivo viven aqu\u00ed, en esta sala.",
         "acct_signup_t": "Crea Tu Cuenta", "acct_login_t": "Iniciar Sesi\u00f3n",
         "acct_name": "Tu nombre", "acct_email": "Correo electr\u00f3nico",
         "acct_pw": "Contrase\u00f1a (8 caracteres o m\u00e1s)",
@@ -472,6 +479,13 @@ UI = {
         "live_listen": "Entrar a Escuchar",
         "live_notice_t": "Pr\u00f3xima Ense\u00f1anza en Vivo",
         "live_locked": "Las ense\u00f1anzas en vivo son para miembros. \u00danete, y podr\u00e1s escuchar.",
+        "room_locked_t": "La Sala de Estudio Es para Miembros",
+        "room_locked_b": "Aqu\u00ed es donde los miembros estudian juntos \u2014 notas compartidas, grupos de estudio, ense\u00f1anzas y sesiones en vivo con Randy. La membres\u00eda se maneja en un solo lugar: la secci\u00f3n \u00danete en la p\u00e1gina principal.",
+        "room_locked_joined": "\u00bfAcabas de unirte? Ingresa tu c\u00f3digo de bendici\u00f3n en tu p\u00e1gina de Cuenta, o escr\u00edbenos y activaremos tu membres\u00eda.",
+        "room_home_btn": "Ir a la P\u00e1gina Principal",
+        "read_t": "Lee la Biblia Aqu\u00ed",
+        "read_note_btn": "Escribir una Nota sobre Este Pasaje",
+        "read_full": "Abrir en el Lector completo (con Escuchar)",
         "keep_reading": "Seguir leyendo", "sleep_timer": "Apagado automático",
         "timer_off": "Sin apagado",
         "listen_note": "Leído en voz alta por la voz de tu dispositivo.",
@@ -939,18 +953,63 @@ def study():
     lang = get_lang()
     t = UI[lang]
     user = current_user()
-    monthly = os.environ.get("THETRUTH_STRIPE_LINK_MONTHLY")
-    annual = os.environ.get("THETRUTH_STRIPE_LINK_ANNUAL")
-    btns = ""
-    if monthly:
-        btns += f'<a class="btn" href="{html.escape(monthly)}">{t["monthly"]}</a>'
-    if annual:
-        btns += f'<a class="btn dark" href="{html.escape(annual)}">{t["annual"]}</a>'
+    if user is None or not user["member"]:
+        _signin_btn = (f"<p><a class=\"btn\" href=\"/login?lang={lang}\">{t['acct_login_btn']}</a></p>"
+                       if user is None else "")
+        _joined = (f"<p class=\"muted\">{t['room_locked_joined']}</p>"
+                   if user is not None else "")
+        _locked = f"""
+    <div class="card">
+      <h3>{t['room_locked_t']}</h3>
+      <p>{t['room_locked_b']}</p>
+      {_joined}
+      {_signin_btn}
+      <p><a class="btn dark" href="/">{t['room_home_btn']}</a></p>
+    </div>"""
+        return page(_locked, lang)
     notices = {"code_ok": t["code_ok"], "code_bad": t["code_bad"],
                "reported": t["reported_msg"]}
     msg = request.args.get("msg") or ""
     notice_html = (f"<div class=\"card\"><p><strong>{html.escape(notices[msg])}</strong></p></div>"
                    if msg in notices else "")
+    reader_section = ""
+    _rb = request.args.get("rb") or ""
+    _rc = request.args.get("rc") or ""
+    _opts = "".join(
+        f'<option value="{i}" {"selected" if str(i) == _rb else ""}>{html.escape(BOOK_NAMES[lang][i - 1])}</option>'
+        for i in range(1, 67))
+    _picker = (f'<form method="get" action="/study">'
+               f'<select name="rb">{_opts}</select> '
+               f'<input type="text" name="rc" size="3" value="{html.escape(_rc)}" placeholder="{t["chapter"]}"> '
+               f'<button class="btn" type="submit">{t["go"]}</button></form>')
+    _passage = ""
+    _open_ref = ""
+    if _rb.isdigit() and _rc.isdigit():
+        _b, _c = int(_rb), int(_rc)
+        if 1 <= _b <= 66:
+            _nch = chapter_count(lang, _b)
+            _c = max(1, min(_c, _nch))
+            _verses = chapter_verse_numbers(lang, _b, _c)
+            _vh = "".join(
+                f"<p class='verse' id='v{vi}'><span class='vn'>{vi}</span>"
+                f"{verse_html(lang, _b, _c, vi)}</p>" for vi in _verses)
+            _nav = "<p>"
+            if _c > 1:
+                _nav += f'<a class="btn dark" href="/study?rb={_b}&rc={_c - 1}&lang={lang}">{t["prev"]} {t["chapter"]}</a> '
+            if _c < _nch:
+                _nav += f'<a class="btn dark" href="/study?rb={_b}&rc={_c + 1}&lang={lang}">{t["next"]} {t["chapter"]}</a> '
+            _nav += "</p>"
+            _open_ref = f"{BOOK_NAMES[lang][_b - 1]} {_c}"
+            _passage = (f"<h3>{html.escape(_open_ref)}</h3>"
+                        f"<p class='muted'>{t['tap_hint']}</p>{_vh}{_nav}"
+                        f"<p><a class=\"btn\" href=\"#notes\">{t['read_note_btn']}</a> "
+                        f"<a class=\"btn dark\" href=\"/read/{_b}/{_c}?lang={lang}\">{t['read_full']}</a></p>")
+    reader_section = f"""
+    <div class="card">
+      <h3>{t['read_t']}</h3>
+      {_picker}
+      {_passage}
+    </div>"""
     notes_js = ""
     groups_section = ""
     live_section = ""
@@ -1022,11 +1081,11 @@ def study():
             items = f"<p class=\"muted\">{t['study_empty']}</p>"
         member_line = "" if user["member"] else f"<p class=\"muted\">{t['notes_member_line']}</p>"
         notes_section = f"""
-    <div class="card">
+    <div class="card" id="notes">
       <h3>{t['study_notes_t']}</h3>
       <p class="muted">{t['acct_welcome_note']}</p>
       <form method="post" action="/notes">
-        <p><input type="text" name="ref" placeholder="{t['study_ref_ph']}" style="width:100%"></p>
+        <p><input type="text" name="ref" placeholder="{t['study_ref_ph']}" value="{html.escape(_open_ref)}" style="width:100%"></p>
         <p><textarea name="body" rows="5" placeholder="{t['study_note_ph']}"></textarea></p>
         <p><button class="btn" type="submit">{t['study_save']}</button></p>
       </form>
@@ -1061,7 +1120,6 @@ def study():
     <div class="card">
       <h3>{t['board_t']}</h3>
       <p class="muted">{t['board_locked']}</p>
-      {btns}
       <p><strong>{t['apply_code_t']}</strong></p>
       <form method="post" action="/apply-code">
         <p><input type="text" name="code" placeholder="{t['acct_code']}"></p>
@@ -1133,6 +1191,7 @@ def study():
       <p>{t['study_welcome']}</p>
     </div>
     {account_line}
+    {reader_section}
     <div class="card">
       <h3>{t['study_ask_t']}</h3>
       <p>{t['study_ask_b']}</p>
@@ -1149,7 +1208,6 @@ def study():
     <div class="card">
       <h3>{t['study_member_t']}</h3>
       <p>{t['study_member_b']}</p>
-      {btns}
     </div>
     {notes_js}
     """
