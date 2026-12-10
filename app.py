@@ -29,6 +29,7 @@ import json
 import os
 import re
 import sqlite3
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -176,6 +177,9 @@ UI = {
         "dev_prayer": "A Prayer", "dev_read_chapter": "Read the whole chapter",
         "dev_wigg": "Smith Wigglesworth",
         "dev_wigg_src": "From Ever Increasing Faith (1924) by Smith Wigglesworth. Public domain.",
+        "dev_share": "Send this to someone God puts on your heart",
+        "dev_foryou": "A devotional for you:", "dev_copy": "Share / Copy Link", "dev_copied": "Link copied!",
+        "dev_share_btn": "\u2934 Share This Devotional",
         "keep_reading": "Keep reading", "sleep_timer": "Sleep timer",
         "timer_off": "Off",
         "listen_note": "Read aloud by your device's voice.",
@@ -231,6 +235,9 @@ UI = {
         "dev_prayer": "Una Oración", "dev_read_chapter": "Leer el capítulo completo",
         "dev_wigg": "Smith Wigglesworth",
         "dev_wigg_src": "De Ever Increasing Faith (1924), de Smith Wigglesworth. Dominio público.",
+        "dev_share": "Envía esto a alguien que Dios ponga en tu corazón",
+        "dev_foryou": "Un devocional para ti:", "dev_copy": "Compartir / Copiar enlace", "dev_copied": "¡Enlace copiado!",
+        "dev_share_btn": "\u2934 Comparte Este Devocional",
         "keep_reading": "Seguir leyendo", "sleep_timer": "Apagado automático",
         "timer_off": "Sin apagado",
         "listen_note": "Leído en voz alta por la voz de tu dispositivo.",
@@ -600,11 +607,47 @@ def devotional():
     lang = get_lang()
     t = UI[lang]
     track = request.args.get("track") or "daily"
-    dev, today = todays_devotional()
+    _dev, today = todays_devotional()
     wig, _wt = todays_wigglesworth()
     if track == "wigglesworth" and wig is None:
         track = "daily"
-    dateline = today.strftime("%B %d, %Y") if lang == "en" else today.strftime("%d/%m/%Y")
+    entries = WIGGLESWORTH if track == "wigglesworth" else DEVOTIONALS
+    idx = (today.timetuple().tm_yday - 1) % len(entries)
+    shared = False
+    d = request.args.get("d")
+    if d:
+        try:
+            dv = int(d)
+            if 1 <= dv <= len(entries):
+                idx = dv - 1
+                shared = True
+        except ValueError:
+            pass
+    entry = entries[idx]
+    ref = devotional_ref(lang, entry)
+    share_url = f"https://777thetruth.com/devotional?track={track}&d={idx + 1}&lang={lang}"
+    share_text = f"{t['dev_foryou']} {ref}"
+    q_text = urllib.parse.quote(share_text + " " + share_url)
+    q_url = urllib.parse.quote(share_url)
+    share_block = (
+        f"<p><strong>{t['dev_share']}</strong></p>"
+        f"<p><button class=\"btn\" type=\"button\" id=\"ttShareBig\" "
+        f"style=\"display:block;width:100%;font-size:1.25em;padding:16px\">{t['dev_share_btn']}</button></p>"
+        f"<p class=\"muted\">"
+        f"<a href=\"https://wa.me/?text={q_text}\" target=\"_blank\" rel=\"noopener\">WhatsApp</a> \u00b7 "
+        f"<a href=\"https://www.facebook.com/sharer/sharer.php?u={q_url}\" target=\"_blank\" rel=\"noopener\">Facebook</a> \u00b7 "
+        f"<a href=\"sms:?&body={q_text}\">Text</a> \u00b7 "
+        f"<a href=\"mailto:?subject={urllib.parse.quote(ref)}&body={q_text}\">Email</a></p>"
+        f"<script>(function(){{var b=document.getElementById('ttShareBig');if(!b)return;"
+        f"b.addEventListener('click',function(){{var u={json.dumps(share_url)};"
+        f"if(navigator.share){{navigator.share({{title:document.title,text:{json.dumps(share_text)},url:u}}).catch(function(){{}});}}"
+        f"else if(navigator.clipboard){{navigator.clipboard.writeText(u);b.textContent={json.dumps(t['dev_copied'])}}}}});}})();</script>")
+    if shared:
+        dateline = ""
+    elif lang == "en":
+        dateline = f"<p class=\"muted\">{html.escape(today.strftime('%B %d, %Y'))}</p>"
+    else:
+        dateline = f"<p class=\"muted\">{html.escape(today.strftime('%d/%m/%Y'))}</p>"
     switcher = (
         f"<p>"
         f"<a class=\"btn{' dark' if track != 'daily' else ''}\" href=\"/devotional?lang={lang}\">{t['dev_title']}</a> "
@@ -617,14 +660,15 @@ def devotional():
     <div class="card">
       <h3>{t['dev_wigg']}</h3>
       {switcher}
-      <p class="muted">{html.escape(dateline)}</p>
-      <h4>{html.escape(devotional_ref(lang, wig))}</h4>
-      {devotional_verses_html(lang, wig)}
-      <p><em>\"{html.escape(wig[qi])}\"</em></p>
+      {dateline}
+      <h4>{html.escape(ref)}</h4>
+      {devotional_verses_html(lang, entry)}
+      <p><em>\"{html.escape(entry[qi])}\"</em></p>
       <p><strong>{t['dev_prayer']}</strong></p>
-      <p><em>{html.escape(wig[pi])}</em></p>
+      <p><em>{html.escape(entry[pi])}</em></p>
       <p class="muted">{t['dev_wigg_src']}</p>
-      <p><a class="btn" href="/read/{wig[0]}/{wig[1]}?lang={lang}">{t['dev_read_chapter']}</a></p>
+      {share_block}
+      <p><a class="btn" href="/read/{entry[0]}/{entry[1]}?lang={lang}">{t['dev_read_chapter']}</a></p>
     </div>
     """
         return page(body, lang)
@@ -634,13 +678,14 @@ def devotional():
     <div class="card">
       <h3>{t['dev_title']}</h3>
       {switcher}
-      <p class="muted">{html.escape(dateline)}</p>
-      <h4>{html.escape(devotional_ref(lang, dev))}</h4>
-      {devotional_verses_html(lang, dev)}
-      <p>{html.escape(dev[ri])}</p>
+      {dateline}
+      <h4>{html.escape(ref)}</h4>
+      {devotional_verses_html(lang, entry)}
+      <p>{html.escape(entry[ri])}</p>
       <p><strong>{t['dev_prayer']}</strong></p>
-      <p><em>{html.escape(dev[pi])}</em></p>
-      <p><a class="btn" href="/read/{dev[0]}/{dev[1]}?lang={lang}">{t['dev_read_chapter']}</a></p>
+      <p><em>{html.escape(entry[pi])}</em></p>
+      {share_block}
+      <p><a class="btn" href="/read/{entry[0]}/{entry[1]}?lang={lang}">{t['dev_read_chapter']}</a></p>
     </div>
     """
     return page(body, lang)
