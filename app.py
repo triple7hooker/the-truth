@@ -113,7 +113,10 @@ def get_app_db():
             " id INTEGER PRIMARY KEY, note_id INTEGER NOT NULL,"
             " user_id INTEGER NOT NULL, body TEXT NOT NULL,"
             " flagged INTEGER NOT NULL DEFAULT 0,"
-            " created TEXT NOT NULL);")
+            " created TEXT NOT NULL);"
+            "CREATE TABLE IF NOT EXISTS live_notice ("
+            " id INTEGER PRIMARY KEY CHECK (id = 1),"
+            " when_text TEXT, topic TEXT, updated TEXT);")
         cols = [r[1] for r in
                 con.execute("PRAGMA table_info(notes)").fetchall()]
         if "group_id" not in cols:
@@ -147,6 +150,16 @@ def _start_session(user_id):
                 datetime.datetime.now().isoformat(timespec="seconds")))
     db.commit()
     return tok
+
+
+LIVE_ROOM = "thetruth-live-" + ADMIN_KEY_SHA256[:10]
+
+
+def _live_notice(db):
+    row = db.execute("SELECT * FROM live_notice WHERE id = 1").fetchone()
+    if row is None or not (row["when_text"] or "").strip():
+        return None
+    return row
 
 
 def _session_cookie(resp, tok):
@@ -329,6 +342,11 @@ UI = {
         "grp_badcode": "That invite code is not right \u2014 check it and try again.",
         "grp_joined": "Welcome to the group!", "grp_created": "Your group is created \u2014 invite your friends with the code.",
         "grp_back": "Back to the Study Room",
+        "live_t": "Live Teaching with Randy",
+        "live_b": "From time to time Randy teaches live here. Members join and listen \u2014 one teacher, one voice, no distractions.",
+        "live_listen": "Join and Listen",
+        "live_notice_t": "Next Live Teaching",
+        "live_locked": "Live teachings are for members. Join, and you can listen in.",
         "keep_reading": "Keep reading", "sleep_timer": "Sleep timer",
         "timer_off": "Off",
         "listen_note": "Read aloud by your device's voice.",
@@ -449,6 +467,11 @@ UI = {
         "grp_badcode": "Ese c\u00f3digo de invitaci\u00f3n no es correcto \u2014 rev\u00edsalo e int\u00e9ntalo de nuevo.",
         "grp_joined": "\u00a1Bienvenido al grupo!", "grp_created": "Tu grupo est\u00e1 creado \u2014 invita a tus amigos con el c\u00f3digo.",
         "grp_back": "Volver a la Sala de Estudio",
+        "live_t": "Ense\u00f1anza en Vivo con Randy",
+        "live_b": "De vez en cuando Randy ense\u00f1a en vivo aqu\u00ed. Los miembros entran a escuchar \u2014 un maestro, una voz, sin distracciones.",
+        "live_listen": "Entrar a Escuchar",
+        "live_notice_t": "Pr\u00f3xima Ense\u00f1anza en Vivo",
+        "live_locked": "Las ense\u00f1anzas en vivo son para miembros. \u00danete, y podr\u00e1s escuchar.",
         "keep_reading": "Seguir leyendo", "sleep_timer": "Apagado automático",
         "timer_off": "Sin apagado",
         "listen_note": "Leído en voz alta por la voz de tu dispositivo.",
@@ -930,6 +953,30 @@ def study():
                    if msg in notices else "")
     notes_js = ""
     groups_section = ""
+    live_section = ""
+    if user is not None:
+        _ndb = get_app_db()
+        _notice = _live_notice(_ndb)
+        _notice_html = ""
+        if _notice is not None:
+            _topic = (f"<p><strong>{html.escape(_notice['topic'])}</strong></p>"
+                      if (_notice["topic"] or "").strip() else "")
+            _notice_html = (f"<div class=\"card\"><h3>{t['live_notice_t']}</h3>"
+                            f"<p style=\"font-size:1.2em\"><strong>{html.escape(_notice['when_text'])}</strong></p>"
+                            f"{_topic}</div>")
+        if user["member"]:
+            _listen = (f"https://meet.jit.si/{LIVE_ROOM}"
+                       f"#config.startWithAudioMuted=true&config.startWithVideoMuted=true")
+            _live_inner = (f"<p>{t['live_b']}</p>"
+                           f"<p><a class=\"btn\" href=\"{_listen}\" target=\"_blank\" rel=\"noopener\">{t['live_listen']}</a></p>")
+        else:
+            _live_inner = (f"<p>{t['live_b']}</p>"
+                           f"<p class=\"muted\">{t['live_locked']}</p>")
+        live_section = _notice_html + f"""
+    <div class="card">
+      <h3>{t['live_t']}</h3>
+      {_live_inner}
+    </div>"""
     if user is not None:
         _gdb = get_app_db()
         _grows = _gdb.execute(
@@ -1095,6 +1142,7 @@ def study():
       <h3>{t['study_teach_t']}</h3>
       <p>{t['study_teach_b']}</p>
     </div>
+    {live_section}
     {notes_section}
     {board_section}
     {groups_section}
@@ -1682,6 +1730,67 @@ def group_new_code(group_id):
                    (_new_invite(), group_id))
         db.commit()
     return redirect(f"/groups/{group_id}?lang={lang}")
+
+
+@app.route("/teach", methods=["GET", "POST"])
+def teach():
+    key = (request.args.get("key") or request.form.get("key") or "")
+    if not _hash_ok(key, ADMIN_KEY_SHA256):
+        return ("Not found", 404)
+    db = get_app_db()
+    if request.method == "POST":
+        action = request.form.get("action") or ""
+        if action == "set":
+            when_text = (request.form.get("when_text") or "").strip()
+            topic = (request.form.get("topic") or "").strip()
+            db.execute(
+                "INSERT INTO live_notice (id, when_text, topic, updated)"
+                " VALUES (1, ?, ?, ?)"
+                " ON CONFLICT(id) DO UPDATE SET when_text = excluded.when_text,"
+                " topic = excluded.topic, updated = excluded.updated",
+                (when_text[:120], topic[:200],
+                 datetime.datetime.now().isoformat(timespec="seconds")))
+            db.commit()
+        elif action == "clear":
+            db.execute("DELETE FROM live_notice WHERE id = 1")
+            db.commit()
+        return redirect(f"/teach?key={key}")
+    notice = _live_notice(db)
+    current = ""
+    if notice is not None:
+        current = (f"<p>Current notice: <strong>{html.escape(notice['when_text'])}</strong>"
+                   f" — {html.escape(notice['topic'] or '')}</p>")
+    room_url = f"https://meet.jit.si/{LIVE_ROOM}"
+    body = f"""
+    <div class="card">
+      <h3>Teach — Randy's Live Room</h3>
+      <p>Open your Teach link a few minutes before the members arrive, so you
+      are in the room first and holding the controls. You can mute or remove
+      anyone from your screen.</p>
+      <p><a class="btn" href="{room_url}" target="_blank" rel="noopener">Open My Teach Link</a></p>
+      <p class="muted">Members join from the Study Room with the Listen link —
+      their microphones and cameras start off.</p>
+    </div>
+    <div class="card">
+      <h3>Post the Notice</h3>
+      {current}
+      <form method="post" action="/teach">
+        <input type="hidden" name="key" value="{html.escape(key)}">
+        <input type="hidden" name="action" value="set">
+        <p><input type="text" name="when_text" placeholder="When — e.g. Tuesday, Dec 15 at 7:00 PM Denver time" style="width:100%"></p>
+        <p><input type="text" name="topic" placeholder="Topic — e.g. Faith That Stands" style="width:100%"></p>
+        <p><button class="btn" type="submit">Post Notice</button></p>
+      </form>
+      <form method="post" action="/teach">
+        <input type="hidden" name="key" value="{html.escape(key)}">
+        <input type="hidden" name="action" value="clear">
+        <p><button class="btn dark" type="submit">Clear Notice</button></p>
+      </form>
+      <p class="muted">The notice shows at the top of the Study Room for
+      everyone signed in. The Listen button itself is members-only.</p>
+    </div>
+    """
+    return page(body, "en")
 
 
 @app.route("/")
