@@ -393,9 +393,15 @@ LISTEN_JS = """
     var vs = speechSynthesis.getVoices() || [];
     var prefix = speechLang.split("-")[0].toLowerCase();
     var full = speechLang.toLowerCase();
-    var good = ["natural", "neural", "premium", "enhanced", "google",
-                "samantha", "jenny", "aria", "guy", "christopher", "eric",
-                "michelle", "sabina", "dalia", "jorge", "elvira", "helena"];
+    // Randy's standing choice: a man's voice, warm and natural.
+    var male = ["guy", "christopher", "eric", "david", "daniel", "george",
+                "james", "john", "brian", "arthur", "jorge", "carlos",
+                "miguel", "male"];
+    var female = ["female", "samantha", "jenny", "aria", "michelle",
+                  "zira", "sabina", "dalia", "elvira", "helena", "paulina",
+                  "karen", "moira", "fiona", "veena", "catherine", "linda",
+                  "heather", "susan", "maria"];
+    var good = ["natural", "neural", "premium", "enhanced", "google"];
     var best = null, bestScore = -1;
     for (var i = 0; i < vs.length; i++) {
       var vlang = (vs[i].lang || "").toLowerCase().replace("_", "-");
@@ -405,6 +411,12 @@ LISTEN_JS = """
       if (vlang === full) score += 4;
       for (var j = 0; j < good.length; j++) {
         if (name.indexOf(good[j]) >= 0) score += 3;
+      }
+      for (var k = 0; k < male.length; k++) {
+        if (name.indexOf(male[k]) >= 0) score += 12;
+      }
+      for (var m = 0; m < female.length; m++) {
+        if (name.indexOf(female[m]) >= 0) score -= 40;
       }
       if (name.indexOf("compact") >= 0 || name.indexOf("eloquence") >= 0) score -= 3;
       if (score > bestScore) { bestScore = score; best = vs[i]; }
@@ -442,7 +454,7 @@ LISTEN_JS = """
     var v = verses[idx];
     var u = new SpeechSynthesisUtterance(v.text);
     u.lang = speechLang;
-    u.rate = 0.92;
+    u.rate = 0.85;
     var voice = pickVoice();
     if (voice) u.voice = voice;
     u.onstart = function () { if (sess === session) highlight(v.n); };
