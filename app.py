@@ -284,6 +284,8 @@ UI = {
         "dev_share": "Send this to someone God puts on your heart",
         "dev_foryou": "A devotional for you:", "dev_copy": "Share / Copy Link", "dev_copied": "Link copied!",
         "dev_share_btn": "\u2934 Share This Devotional",
+        "app_share_btn": "\u2934 Share The Truth",
+        "app_share_text": "The Truth \u2014 a free Bible study app. Read the Bible with Strong's definitions, daily devotionals, and a study guide:",
         "dev_pick": "Two devotionals \u2014 pick yours:",
         "study_nav": "Study Room", "study_title": "The Study Room",
         "study_welcome": "Welcome to your own quiet corner of The Truth \u2014 a place to ask, to learn, and to keep what God shows you.",
@@ -419,6 +421,8 @@ UI = {
         "dev_share": "Envía esto a alguien que Dios ponga en tu corazón",
         "dev_foryou": "Un devocional para ti:", "dev_copy": "Compartir / Copiar enlace", "dev_copied": "¡Enlace copiado!",
         "dev_share_btn": "\u2934 Comparte Este Devocional",
+        "app_share_btn": "\u2934 Comparte La Verdad",
+        "app_share_text": "La Verdad \u2014 una app gratuita para estudiar la Biblia. Lee la Biblia con definiciones Strong, devocionales diarios y una gu\u00eda de estudio:",
         "dev_pick": "Dos devocionales \u2014 elige el tuyo:",
         "study_nav": "Estudio", "study_title": "La Sala de Estudio",
         "study_welcome": "Bienvenido a tu propio rinc\u00f3n tranquilo de The Truth \u2014 un lugar para preguntar, aprender y guardar lo que Dios te muestra.",
@@ -1951,7 +1955,24 @@ def home():
     books = "".join(
         f'<a href="/read/{i}/1?lang={lang}">{html.escape(BOOK_NAMES[lang][i - 1])}</a>'
         for i in range(1, 67))
+    app_url = "https://777thetruth.com"
+    aq_text = urllib.parse.quote(t['app_share_text'] + " " + app_url)
+    aq_url = urllib.parse.quote(app_url)
+    share_block = (
+        f"<div style=\"text-align:center;margin:4px 0 14px\">"
+        f"<button class=\"btn\" type=\"button\" id=\"ttShareApp\" "
+        f"style=\"font-size:1.1em;padding:12px 26px;border-radius:999px\">{t['app_share_btn']}</button>"
+        f"<p class=\"muted\" style=\"margin-top:8px\">"
+        f"<a href=\"https://wa.me/?text={aq_text}\" target=\"_blank\" rel=\"noopener\">WhatsApp</a> \u00b7 "
+        f"<a href=\"https://www.facebook.com/sharer/sharer.php?u={aq_url}\" target=\"_blank\" rel=\"noopener\">Facebook</a> \u00b7 "
+        f"<a href=\"sms:?&body={aq_text}\">Text</a> \u00b7 "
+        f"<a href=\"mailto:?subject={urllib.parse.quote('The Truth')}&body={aq_text}\">Email</a></p></div>"
+        f"<script>(function(){{var b=document.getElementById('ttShareApp');if(!b)return;"
+        f"b.addEventListener('click',function(){{var u={json.dumps(app_url)};"
+        f"if(navigator.share){{navigator.share({{title:'The Truth',text:{json.dumps(t['app_share_text'])},url:u}}).catch(function(){{}});}}"
+        f"else if(navigator.clipboard){{navigator.clipboard.writeText(u);b.textContent={json.dumps(t['dev_copied'])}}}}});}})();</script>")
     body = f"""
+    {share_block}
     <div class="hero">
       <img src="/static/logo.png" alt="The Truth logo">
       <h1>THE TRUTH</h1>
