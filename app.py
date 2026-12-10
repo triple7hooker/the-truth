@@ -181,6 +181,23 @@ UI = {
         "dev_foryou": "A devotional for you:", "dev_copy": "Share / Copy Link", "dev_copied": "Link copied!",
         "dev_share_btn": "\u2934 Share This Devotional",
         "dev_pick": "Two devotionals \u2014 pick yours:",
+        "study_nav": "Study Room", "study_title": "The Study Room",
+        "study_welcome": "Welcome to your own quiet corner of The Truth \u2014 a place to ask, to learn, and to keep what God shows you.",
+        "study_home_b": "Ask the study guide, watch the teachings, and keep your own notes \u2014 all in one place, set apart from the front page.",
+        "study_enter": "Enter the Study Room",
+        "study_ask_t": "Ask the Study Guide",
+        "study_ask_b": "Bring your question, and get a finished answer taught straight from the verses.",
+        "study_ask_btn": "Ask a Question",
+        "study_teach_t": "Teachings",
+        "study_teach_b": "Foundations of Faith \u2014 a 3-part teaching: Faith Hears, Faith Believes Not Feels, and Faith Stands. Coming very soon.",
+        "study_notes_t": "My Study Notes",
+        "study_notes_b": "Write what God shows you, and save it here. Plain and honest: your notes are saved on this device \u2014 this phone or computer \u2014 and they will be right here when you come back on it.",
+        "study_ref_ph": "Reference (optional) \u2014 e.g. John 3:16",
+        "study_note_ph": "Write your note here...",
+        "study_save": "Save Note", "study_delete": "Delete",
+        "study_empty": "No notes yet. Your first note will appear here.",
+        "study_member_t": "This room is supported by members",
+        "study_member_b": "The Bible and the devotionals are free for everybody, always. Members keep it that way. Joining is $9.99 a month or $99 a year \u2014 and while member accounts are being finished, this room is open to everyone.",
         "keep_reading": "Keep reading", "sleep_timer": "Sleep timer",
         "timer_off": "Off",
         "listen_note": "Read aloud by your device's voice.",
@@ -240,6 +257,23 @@ UI = {
         "dev_foryou": "Un devocional para ti:", "dev_copy": "Compartir / Copiar enlace", "dev_copied": "¡Enlace copiado!",
         "dev_share_btn": "\u2934 Comparte Este Devocional",
         "dev_pick": "Dos devocionales \u2014 elige el tuyo:",
+        "study_nav": "Estudio", "study_title": "La Sala de Estudio",
+        "study_welcome": "Bienvenido a tu propio rinc\u00f3n tranquilo de The Truth \u2014 un lugar para preguntar, aprender y guardar lo que Dios te muestra.",
+        "study_home_b": "Pregunta a la gu\u00eda de estudio, mira las ense\u00f1anzas y guarda tus propias notas \u2014 todo en un solo lugar, aparte de la p\u00e1gina principal.",
+        "study_enter": "Entrar a la Sala de Estudio",
+        "study_ask_t": "Pregunta a la Gu\u00eda de Estudio",
+        "study_ask_b": "Trae tu pregunta y recibe una respuesta completa, ense\u00f1ada directamente desde los vers\u00edculos.",
+        "study_ask_btn": "Hacer una Pregunta",
+        "study_teach_t": "Ense\u00f1anzas",
+        "study_teach_b": "Fundamentos de la Fe \u2014 una ense\u00f1anza en 3 partes: La Fe Escucha, La Fe Cree y No Siente, y La Fe Permanece. Muy pronto.",
+        "study_notes_t": "Mis Notas de Estudio",
+        "study_notes_b": "Escribe lo que Dios te muestra y gu\u00e1rdalo aqu\u00ed. Con toda honestidad: tus notas se guardan en este dispositivo \u2014 este tel\u00e9fono o computadora \u2014 y estar\u00e1n aqu\u00ed cuando vuelvas en \u00e9l.",
+        "study_ref_ph": "Referencia (opcional) \u2014 ej. Juan 3:16",
+        "study_note_ph": "Escribe tu nota aqu\u00ed...",
+        "study_save": "Guardar Nota", "study_delete": "Borrar",
+        "study_empty": "A\u00fan no hay notas. Tu primera nota aparecer\u00e1 aqu\u00ed.",
+        "study_member_t": "Esta sala la sostienen los miembros",
+        "study_member_b": "La Biblia y los devocionales son gratis para todos, siempre. Los miembros hacen que siga as\u00ed. Unirse cuesta $9.99 al mes o $99 al a\u00f1o \u2014 y mientras se terminan las cuentas de miembros, esta sala est\u00e1 abierta para todos.",
         "keep_reading": "Seguir leyendo", "sleep_timer": "Apagado automático",
         "timer_off": "Sin apagado",
         "listen_note": "Leído en voz alta por la voz de tu dispositivo.",
@@ -309,6 +343,12 @@ main { max-width:860px; margin:0 auto; padding:22px 16px 40px; }
 .card.prayer { background:#1e50e0; border-color:#173f9f; color:#fff; }
 .card.prayer h3 { color:#ffd94d; }
 .card.prayer .muted { color:#dbe6ff; }
+.card.study { background:linear-gradient(135deg,#6d1a2d 0%,#8c2b3a 55%,#a5442a 100%); border-color:#571426; color:#fdf6e3; }
+.card.study h3 { color:#ffd94d; }
+.card.study .muted { color:#f6ddc9; }
+textarea { width:100%; font-size:16px; padding:10px; border:1px solid #b8ab84; border-radius:8px; font-family:inherit; }
+.noteitem { border-bottom:1px solid #eee3c8; padding:10px 0; }
+.noteitem .nd { color:#6b6250; font-size:13px; }
 .give-alt { font-size:1.22em; font-weight:700; color:#d61f1f; line-height:1.5; }
 .btn { display:inline-block; background:#c9a227; color:#10182b; padding:11px 18px; border-radius:9px; text-decoration:none; font-weight:bold; border:0; cursor:pointer; font-size:16px; margin:4px 4px 4px 0; }
 .btn.dark { background:#10182b; color:#f3e9cf; }
@@ -346,6 +386,7 @@ BASE_TMPL = """<!DOCTYPE html>
     <a href="/read/43/1?lang={{ lang }}">{{ t.read }}</a>
     <a href="/search?lang={{ lang }}">{{ t.search }}</a>
     <a href="/ask?lang={{ lang }}">{{ t.ask }}</a>
+    <a href="/study?lang={{ lang }}">{{ t.study_nav }}</a>
     {% if lang == 'en' %}<a class="plain" href="{{ toggle_url }}">Español</a>
     {% else %}<a class="plain" href="{{ toggle_url }}">English</a>{% endif %}
   </nav>
@@ -694,6 +735,87 @@ def devotional():
     return page(body, lang)
 
 
+@app.route("/study")
+def study():
+    lang = get_lang()
+    t = UI[lang]
+    monthly = os.environ.get("THETRUTH_STRIPE_LINK_MONTHLY")
+    annual = os.environ.get("THETRUTH_STRIPE_LINK_ANNUAL")
+    btns = ""
+    if monthly:
+        btns += f'<a class="btn" href="{html.escape(monthly)}">{t["monthly"]}</a>'
+    if annual:
+        btns += f'<a class="btn dark" href="{html.escape(annual)}">{t["annual"]}</a>'
+    notes_js = """<script>
+(function(){
+  var KEY='tt_notes_v1';
+  function load(){ try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch(e){ return []; } }
+  function saveAll(n){ localStorage.setItem(KEY, JSON.stringify(n)); }
+  function esc(s){ var d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
+  function render(){
+    var notes=load(), box=document.getElementById('ttNotes');
+    if(!box) return;
+    if(!notes.length){ box.innerHTML='<p class="muted">' + EMPTY_STR + '</p>'; return; }
+    var h='';
+    notes.forEach(function(n,i){
+      h += '<div class="noteitem"><div class="nd">' + esc(n.d) + (n.r ? ' \u00b7 <strong>' + esc(n.r) + '</strong>' : '') + '</div>'
+         + '<p style="white-space:pre-wrap;margin:6px 0">' + esc(n.t) + '</p>'
+         + '<button class="btn dark" type="button" data-del="' + i + '">' + DEL_STR + '</button></div>';
+    });
+    box.innerHTML=h;
+    box.querySelectorAll('[data-del]').forEach(function(b){
+      b.addEventListener('click', function(){
+        var ns=load(); ns.splice(parseInt(b.getAttribute('data-del'),10),1); saveAll(ns); render();
+      });
+    });
+  }
+  var saveBtn=document.getElementById('ttNoteSave');
+  if(saveBtn){ saveBtn.addEventListener('click', function(){
+    var ref=document.getElementById('ttNoteRef').value.trim();
+    var txt=document.getElementById('ttNoteText').value.trim();
+    if(!txt){ document.getElementById('ttNoteText').focus(); return; }
+    var notes=load();
+    notes.unshift({d:new Date().toLocaleDateString(), r:ref, t:txt});
+    saveAll(notes);
+    document.getElementById('ttNoteRef').value=''; document.getElementById('ttNoteText').value='';
+    render();
+  }); }
+  render();
+})();
+</script>"""
+    notes_js = notes_js.replace("EMPTY_STR", json.dumps(t["study_empty"])).replace("DEL_STR", json.dumps(t["study_delete"]))
+    body = f"""
+    <div class="card study">
+      <h3>{t['study_title']}</h3>
+      <p>{t['study_welcome']}</p>
+    </div>
+    <div class="card">
+      <h3>{t['study_ask_t']}</h3>
+      <p>{t['study_ask_b']}</p>
+      <p><a class="btn" href="/ask?lang={lang}">{t['study_ask_btn']}</a></p>
+    </div>
+    <div class="card">
+      <h3>{t['study_teach_t']}</h3>
+      <p>{t['study_teach_b']}</p>
+    </div>
+    <div class="card">
+      <h3>{t['study_notes_t']}</h3>
+      <p class="muted">{t['study_notes_b']}</p>
+      <p><input type="text" id="ttNoteRef" placeholder="{t['study_ref_ph']}" style="width:100%"></p>
+      <p><textarea id="ttNoteText" rows="5" placeholder="{t['study_note_ph']}"></textarea></p>
+      <p><button class="btn" type="button" id="ttNoteSave">{t['study_save']}</button></p>
+      <div id="ttNotes"></div>
+    </div>
+    <div class="card">
+      <h3>{t['study_member_t']}</h3>
+      <p>{t['study_member_b']}</p>
+      {btns}
+    </div>
+    {notes_js}
+    """
+    return page(body, lang)
+
+
 @app.route("/")
 def home():
     lang = get_lang()
@@ -735,6 +857,8 @@ def home():
                  f"<p class=\"muted\">{t['dev_pick']}</p>"
                  f"<p><a class=\"btn\" href=\"/devotional?lang={lang}\">1. {t['dev_title']}</a> "
                  f"<a class=\"btn dark\" href=\"/devotional?track=wigglesworth&lang={lang}\">2. {t['dev_wigg']}</a></p>")
+    study_inner = (f"<h3>{t['study_title']}</h3><p>{t['study_home_b']}</p>"
+                   f"<p><a class=\"btn\" href=\"/study?lang={lang}\">{t['study_enter']}</a></p>")
     books = "".join(
         f'<a href="/read/{i}/1?lang={lang}">{html.escape(BOOK_NAMES[lang][i - 1])}</a>'
         for i in range(1, 67))
@@ -759,6 +883,7 @@ def home():
       <p class="muted">{t['tap_hint']}</p>
     </div>
     <div class="card">{dev_inner}</div>
+    <div class="card study">{study_inner}</div>
     <div class="card">{price_inner}</div>
     <div class="card">{give_inner}</div>
     <div class="card"><h3>{t['read']}</h3><div class="bookgrid">{books}</div></div>
