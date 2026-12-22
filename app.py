@@ -3222,7 +3222,7 @@ def home():
       <p class="muted">{t['spirit_line']}</p>
     </div>
     <div class="card">
-      <form action="/search" method="get">
+      <p style="text-align:center;margin:6px 0 14px"><img src="/static/the-truth-poster.png" alt="The Truth poster" style="max-width:720px;width:100%;height:auto;border-radius:12px"></p><form action="/search" method="get">
         <input type="hidden" name="lang" value="{lang}">
         <input type="text" name="q" placeholder="{t['search_ph']}">
         <button class="btn" type="submit">{t['search']}</button>
@@ -3336,7 +3336,7 @@ def search():
     t = UI[lang]
     q = (request.args.get("q") or "").strip()
     body = f"""
-    <div class="card"><form action="/search" method="get">
+    <div class="card"><p style="text-align:center;margin:6px 0 14px"><img src="/static/the-truth-poster.png" alt="The Truth poster" style="max-width:720px;width:100%;height:auto;border-radius:12px"></p><form action="/search" method="get">
       <input type="hidden" name="lang" value="{lang}">
       <input type="text" name="q" value="{html.escape(q)}" placeholder="{t['search_ph']}">
       <button class="btn" type="submit">{t['search']}</button></form></div>"""
