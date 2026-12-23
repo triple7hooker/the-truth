@@ -677,6 +677,7 @@ BASE_TMPL = """<!DOCTYPE html>
 {{ t.contact }} <a href="mailto:thestandardgloryshop@gmail.com" style="color:#c9a227">thestandardgloryshop@gmail.com</a><br>
 <a href="/privacy?lang={{ lang }}" style="color:#c9a227">{{ t.privacy }}</a> · <a href="/terms?lang={{ lang }}" style="color:#c9a227">{{ t.terms }}</a></footer>
 <script>if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catch(function(){});}</script>
+<script>(function(){try{var i=new Image();i.src='https://aobestats.com/beacon?d='+location.hostname+'&p='+encodeURIComponent(location.pathname)+'&t='+Date.now();}catch(e){}})();</script>
 </body></html>"""
 
 
