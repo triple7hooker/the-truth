@@ -16,8 +16,8 @@ reader opens that word's finished Strong's study card.
 Environment variables:
   OPENAI_API_KEY                 enables the live AI study guide on /ask
   OPENAI_MODEL                     default: gpt-4o-mini
-  THETRUTH_STRIPE_LINK_MONTHLY    Stripe payment link for the $7.77/mo plan
-  THETRUTH_STRIPE_LINK_ANNUAL     Stripe payment link for the $77/yr plan
+  THETRUTH_STRIPE_LINK_MONTHLY    Stripe payment link for the $3.77/mo plan
+  THETRUTH_STRIPE_LINK_ANNUAL     Stripe payment link for the $37/yr plan
   THETRUTH_STRIPE_LINK_GIVE       Stripe payment link for gifts to Jesus
                                   Swag Ministry (not a 501(c)(3); gifts are
                                   not tax-deductible)
@@ -371,8 +371,8 @@ UI = {
         "timer_off": "Off",
         "listen_note": "Read aloud by your device's voice.",
         "price_title": "What is free — and what you pay for:",
-        "price_body": "FREE, always: read the whole Bible in English and Spanish, search it, tap any word to see its original Greek or Hebrew meaning, and listen to it read aloud. The Bible itself is never for sale.<br><br>YOU PAY FOR THE STUDY GUIDE: ask a question and get a finished answer, taught from the verses — $7.77 a month or $77 a year.<br><br>Plain and honest: right now the guide is still open to everyone while we finish building member accounts. Joining today supports The Truth and keeps the Bible free for people who cannot pay. When member accounts are ready, your subscription becomes your unlimited key — same price, nothing more to buy. Cancel anytime by emailing aobeinc.27@gmail.com.",
-        "monthly": "Join — $7.77 / month", "annual": "Join — $77 / year",
+        "price_body": "FREE, always: read the whole Bible in English and Spanish, search it, tap any word to see its original Greek or Hebrew meaning, and listen to it read aloud. The Bible itself is never for sale.<br><br>YOU PAY FOR THE STUDY GUIDE: ask a question and get a finished answer, taught from the verses — $3.77 a month or $37 a year.<br><br>Plain and honest: right now the guide is still open to everyone while we finish building member accounts. Joining today supports The Truth and keeps the Bible free for people who cannot pay. When member accounts are ready, your subscription becomes your unlimited key — same price, nothing more to buy. Cancel anytime by emailing aobeinc.27@gmail.com.",
+        "monthly": "Join — $3.77 / month", "annual": "Join — $37 / year",
         "coming_soon": "Subscriptions open soon. The Bible, search, and word studies below are free to use right now.",
         "spirit_line": "The best teacher is the Holy Spirit. 'He will guide you into all truth.' — John 16:13 (KJV). This app only points you to the Word.",
         "give_title": "Give to Jesus Swag Ministry",
@@ -508,8 +508,8 @@ UI = {
         "timer_off": "Sin apagado",
         "listen_note": "Leído en voz alta por la voz de tu dispositivo.",
         "price_title": "Lo que es gratis — y lo que pagas:",
-        "price_body": "GRATIS, siempre: lee toda la Biblia en inglés y español, búscala, toca cualquier palabra para ver su significado original en griego o hebreo, y escúchala en voz alta. La Biblia misma nunca está en venta.<br><br>PAGAS POR LA GUÍA DE ESTUDIO: haz una pregunta y recibe una respuesta completa, enseñada desde los versículos — $7.77 al mes o $77 al año.<br><br>Con toda honestidad: por ahora la guía sigue abierta para todos mientras terminamos de construir las cuentas de miembros. Unirte hoy apoya a The Truth y mantiene la Biblia gratis para las personas que no pueden pagar. Cuando las cuentas de miembros estén listas, tu suscripción se convierte en tu llave ilimitada — el mismo precio, nada más que comprar. Cancela cuando quieras escribiendo a aobeinc.27@gmail.com.",
-        "monthly": "Únete — $7.77 / mes", "annual": "Únete — $77 / año",
+        "price_body": "GRATIS, siempre: lee toda la Biblia en inglés y español, búscala, toca cualquier palabra para ver su significado original en griego o hebreo, y escúchala en voz alta. La Biblia misma nunca está en venta.<br><br>PAGAS POR LA GUÍA DE ESTUDIO: haz una pregunta y recibe una respuesta completa, enseñada desde los versículos — $3.77 al mes o $37 al año.<br><br>Con toda honestidad: por ahora la guía sigue abierta para todos mientras terminamos de construir las cuentas de miembros. Unirte hoy apoya a The Truth y mantiene la Biblia gratis para las personas que no pueden pagar. Cuando las cuentas de miembros estén listas, tu suscripción se convierte en tu llave ilimitada — el mismo precio, nada más que comprar. Cancela cuando quieras escribiendo a aobeinc.27@gmail.com.",
+        "monthly": "Únete — $3.77 / mes", "annual": "Únete — $37 / año",
         "coming_soon": "Las suscripciones abren pronto. La Biblia, la búsqueda y los estudios de palabras de abajo son gratis desde ahora.",
         "spirit_line": "El mejor maestro es el Espíritu Santo. 'Él os guiará á toda verdad.' — Juan 16:13. Esta aplicación solo te señala la Palabra.",
         "give_title": "Dar a Jesus Swag Ministry",
@@ -3676,8 +3676,8 @@ TERMS_HTML = {
     "en": """
     <div class="card"><h2>Terms of Service</h2>
     <p><strong>The short version:</strong> the Bible here is free to read,
-    forever. The unlimited study guide is a subscription — $7.77 a month
-    or $77 a year — and you can cancel any time by emailing us. Plain
+    forever. The unlimited study guide is a subscription — $3.77 a month
+    or $37 a year — and you can cancel any time by emailing us. Plain
     words, no surprises.</p>
 
     <h3>What The Truth is</h3>
@@ -3697,7 +3697,7 @@ TERMS_HTML = {
     everything against the Word.</p>
 
     <h3>Subscriptions and payment</h3>
-    <p>A subscription costs $7.77 a month or $77 a year. You are charged
+    <p>A subscription costs $3.77 a month or $37 a year. You are charged
     when you join, and then automatically at each renewal, until you
     cancel. To cancel, email aobeinc.27@gmail.com and we will
     stop your subscription — you will not be charged again once we have
@@ -3729,7 +3729,7 @@ TERMS_HTML = {
     <div class="card"><h2>Términos del Servicio</h2>
     <p><strong>En pocas palabras:</strong> la Biblia aquí es gratis para
     leer, para siempre. La guía de estudio ilimitada es una suscripción —
-    $7.77 al mes o $77 al año — y puedes cancelarla cuando quieras
+    $3.77 al mes o $37 al año — y puedes cancelarla cuando quieras
     escribiéndonos un correo. Palabras claras, sin sorpresas.</p>
 
     <h3>Qué es The Truth</h3>
@@ -3750,7 +3750,7 @@ TERMS_HTML = {
     los versículos se muestran siempre. Compruébalo todo en la Palabra.</p>
 
     <h3>Suscripciones y pago</h3>
-    <p>Una suscripción cuesta $7.77 al mes o $77 al año. Se te cobra
+    <p>Una suscripción cuesta $3.77 al mes o $37 al año. Se te cobra
     cuando te unes, y después automáticamente en cada renovación, hasta
     que canceles. Para cancelar, escribe a
     aobeinc.27@gmail.com y detendremos tu suscripción — no se
