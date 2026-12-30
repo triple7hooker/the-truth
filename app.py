@@ -371,7 +371,7 @@ UI = {
         "timer_off": "Off",
         "listen_note": "Read aloud by your device's voice.",
         "price_title": "What is free — and what you pay for:",
-        "price_body": "FREE, always: read the whole Bible in English and Spanish, search it, tap any word to see its original Greek or Hebrew meaning, and listen to it read aloud. The Bible itself is never for sale.<br><br>YOU PAY FOR THE STUDY GUIDE: ask a question and get a finished answer, taught from the verses — $7.77 a month or $77 a year.<br><br>Plain and honest: right now the guide is still open to everyone while we finish building member accounts. Joining today supports The Truth and keeps the Bible free for people who cannot pay. When member accounts are ready, your subscription becomes your unlimited key — same price, nothing more to buy. Cancel anytime by emailing thestandardgloryshop@gmail.com.",
+        "price_body": "FREE, always: read the whole Bible in English and Spanish, search it, tap any word to see its original Greek or Hebrew meaning, and listen to it read aloud. The Bible itself is never for sale.<br><br>YOU PAY FOR THE STUDY GUIDE: ask a question and get a finished answer, taught from the verses — $7.77 a month or $77 a year.<br><br>Plain and honest: right now the guide is still open to everyone while we finish building member accounts. Joining today supports The Truth and keeps the Bible free for people who cannot pay. When member accounts are ready, your subscription becomes your unlimited key — same price, nothing more to buy. Cancel anytime by emailing aobeinc.27@gmail.com.",
         "monthly": "Join — $7.77 / month", "annual": "Join — $77 / year",
         "coming_soon": "Subscriptions open soon. The Bible, search, and word studies below are free to use right now.",
         "spirit_line": "The best teacher is the Holy Spirit. 'He will guide you into all truth.' — John 16:13 (KJV). This app only points you to the Word.",
@@ -387,7 +387,7 @@ UI = {
         "prayer_body": "<p>God loves you, and He proved it:</p><p><em>\"For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life.\" — John 3:16</em></p><p>But every one of us has sinned — not one of us is left out:</p><p><em>\"For all have sinned, and come short of the glory of God;\" — Romans 3:23</em></p><p>Sin pays a wage, and the wage is death. But God offers a gift in its place:</p><p><em>\"For the wages of sin is death; but the gift of God is eternal life through Jesus Christ our Lord.\" — Romans 6:23</em></p><p>Here is how you receive that gift — God says it plain:</p><p><em>\"That if thou shalt confess with thy mouth the Lord Jesus, and shalt believe in thine heart that God hath raised him from the dead, thou shalt be saved. For with the heart man believeth unto righteousness; and with the mouth confession is made unto salvation.\" — Romans 10:9-10</em></p><p>And He is not far away. He is standing at the door of your heart right now:</p><p><em>\"Behold, I stand at the door, and knock: if any man hear my voice, and open the door, I will come in to him, and will sup with him, and he with me.\" — Revelation 3:20</em></p><p>Do not put it off for someday. God's word is <strong>now</strong>:</p><p><em>\"Behold, now is the accepted time; behold, now is the day of salvation.\" — 2 Corinthians 6:2</em></p>",
         "prayer_label": "If you are ready, pray this prayer from your heart, out loud:",
         "prayer_text": "Heavenly Father, I come to You in the name of Jesus. I know that I am a sinner, and I am sorry for my sins. I believe that Jesus Christ is Your Son, that He died on the cross for my sins, and that You raised Him from the dead. Today I turn away from my old life, and I open the door of my heart. Lord Jesus, come into my heart and into my life. I confess You as my Lord and my Savior. Thank You for forgiving me, for saving me, and for giving me eternal life. I pray this in Jesus' Name. Amen.",
-        "prayer_after": "<p>If you prayed that prayer from your heart, God's promise is for you: <em>\"For whosoever shall call upon the name of the Lord shall be saved.\" — Romans 10:13</em></p><p>Welcome to the family of God. Tell somebody what Jesus did for you today. Find a Bible-believing church. And start reading the book of John — it is right here in this app. If you would like to tell us, write to thestandardgloryshop@gmail.com. We would love to hear it.</p>",
+        "prayer_after": "<p>If you prayed that prayer from your heart, God's promise is for you: <em>\"For whosoever shall call upon the name of the Lord shall be saved.\" — Romans 10:13</em></p><p>Welcome to the family of God. Tell somebody what Jesus did for you today. Find a Bible-believing church. And start reading the book of John — it is right here in this app. If you would like to tell us, write to aobeinc.27@gmail.com. We would love to hear it.</p>",
         "ask_title": "Ask the Study Guide",
         "ask_intro": "Ask a question about the Bible. The guide answers only from the King James Bible and Strong's Concordance, and shows you the verses.",
         "ask_ph": "Example: What does the Bible say about forgiveness?",
@@ -508,7 +508,7 @@ UI = {
         "timer_off": "Sin apagado",
         "listen_note": "Leído en voz alta por la voz de tu dispositivo.",
         "price_title": "Lo que es gratis — y lo que pagas:",
-        "price_body": "GRATIS, siempre: lee toda la Biblia en inglés y español, búscala, toca cualquier palabra para ver su significado original en griego o hebreo, y escúchala en voz alta. La Biblia misma nunca está en venta.<br><br>PAGAS POR LA GUÍA DE ESTUDIO: haz una pregunta y recibe una respuesta completa, enseñada desde los versículos — $7.77 al mes o $77 al año.<br><br>Con toda honestidad: por ahora la guía sigue abierta para todos mientras terminamos de construir las cuentas de miembros. Unirte hoy apoya a The Truth y mantiene la Biblia gratis para las personas que no pueden pagar. Cuando las cuentas de miembros estén listas, tu suscripción se convierte en tu llave ilimitada — el mismo precio, nada más que comprar. Cancela cuando quieras escribiendo a thestandardgloryshop@gmail.com.",
+        "price_body": "GRATIS, siempre: lee toda la Biblia en inglés y español, búscala, toca cualquier palabra para ver su significado original en griego o hebreo, y escúchala en voz alta. La Biblia misma nunca está en venta.<br><br>PAGAS POR LA GUÍA DE ESTUDIO: haz una pregunta y recibe una respuesta completa, enseñada desde los versículos — $7.77 al mes o $77 al año.<br><br>Con toda honestidad: por ahora la guía sigue abierta para todos mientras terminamos de construir las cuentas de miembros. Unirte hoy apoya a The Truth y mantiene la Biblia gratis para las personas que no pueden pagar. Cuando las cuentas de miembros estén listas, tu suscripción se convierte en tu llave ilimitada — el mismo precio, nada más que comprar. Cancela cuando quieras escribiendo a aobeinc.27@gmail.com.",
         "monthly": "Únete — $7.77 / mes", "annual": "Únete — $77 / año",
         "coming_soon": "Las suscripciones abren pronto. La Biblia, la búsqueda y los estudios de palabras de abajo son gratis desde ahora.",
         "spirit_line": "El mejor maestro es el Espíritu Santo. 'Él os guiará á toda verdad.' — Juan 16:13. Esta aplicación solo te señala la Palabra.",
@@ -524,7 +524,7 @@ UI = {
         "prayer_body": "<p>Dios te ama, y lo demostró:</p><p><em>\"Porque de tal manera amó Dios al mundo, que ha dado á su Hijo unigénito, para que todo aquel que en él cree, no se pierda, mas tenga vida eterna.\" — Juan 3:16</em></p><p>Pero todos hemos pecado — ninguno de nosotros queda fuera:</p><p><em>\"Por cuanto todos pecaron, y están destituídos de la gloria de Dios;\" — Romanos 3:23</em></p><p>El pecado paga un salario, y el salario es la muerte. Pero Dios ofrece un regalo en su lugar:</p><p><em>\"Porque la paga del pecado es muerte: mas la dádiva de Dios es vida eterna en Cristo Jesús Señor nuestro.\" — Romanos 6:23</em></p><p>Así es como recibes ese regalo — Dios lo dice con claridad:</p><p><em>\"Que si confesares con tu boca al Señor Jesús, y creyeres en tu corazón que Dios le levantó de los muertos, serás salvo. Porque con el corazón se cree para justicia; mas con la boca se hace confesión para salud.\" — Romanos 10:9-10</em></p><p>Y Él no está lejos. Está a la puerta de tu corazón ahora mismo:</p><p><em>\"He aquí, yo estoy á la puerta y llamo: si alguno oyere mi voz y abriere la puerta, entraré á él, y cenaré con él, y él conmigo.\" — Apocalipsis 3:20</em></p><p>No lo dejes para algún día. La palabra de Dios es <strong>ahora</strong>:</p><p><em>\"He aquí ahora el tiempo aceptable; he aquí ahora el día de salud.\" — 2 Corintios 6:2</em></p>",
         "prayer_label": "Si estás listo, ora esta oración de corazón, en voz alta:",
         "prayer_text": "Padre celestial, vengo a Ti en el nombre de Jesús. Sé que soy un pecador, y me arrepiento de mis pecados. Creo que Jesucristo es Tu Hijo, que murió en la cruz por mis pecados, y que Tú lo levantaste de los muertos. Hoy me aparto de mi vida antigua y abro la puerta de mi corazón. Señor Jesús, entra en mi corazón y en mi vida. Te confieso como mi Señor y mi Salvador. Gracias por perdonarme, por salvarme y por darme la vida eterna. Oro esto en el Nombre de Jesús. Amén.",
-        "prayer_after": "<p>Si oraste esta oración de corazón, la promesa de Dios es para ti: <em>\"Porque todo aquel que invocare el nombre del Señor, será salvo.\" — Romanos 10:13</em></p><p>Bienvenido a la familia de Dios. Cuéntale hoy a alguien lo que Jesús hizo por ti. Busca una iglesia que crea la Biblia. Y empieza a leer el evangelio de Juan — está aquí mismo en esta aplicación. Si quieres contárnoslo, escribe a thestandardgloryshop@gmail.com. Nos encantaría saberlo.</p>",
+        "prayer_after": "<p>Si oraste esta oración de corazón, la promesa de Dios es para ti: <em>\"Porque todo aquel que invocare el nombre del Señor, será salvo.\" — Romanos 10:13</em></p><p>Bienvenido a la familia de Dios. Cuéntale hoy a alguien lo que Jesús hizo por ti. Busca una iglesia que crea la Biblia. Y empieza a leer el evangelio de Juan — está aquí mismo en esta aplicación. Si quieres contárnoslo, escribe a aobeinc.27@gmail.com. Nos encantaría saberlo.</p>",
         "ask_title": "Pregunta a la Guía de Estudio",
         "ask_intro": "Haz una pregunta sobre la Biblia. La guía responde solamente de la Biblia Reina-Valera 1909 (King James en inglés) y la Concordancia Strong, y te muestra los versículos.",
         "ask_ph": "Ejemplo: ¿Qué dice la Biblia sobre el perdón?",
@@ -674,7 +674,7 @@ BASE_TMPL = """<!DOCTYPE html>
 </header>
 <main>{{ body|safe }}</main>
 <footer>{{ t.spirit_line }}<br>{{ t.disclaimer }}<br>King James Bible · Reina-Valera 1909 · Strong's Concordance<br>
-{{ t.contact }} <a href="mailto:thestandardgloryshop@gmail.com" style="color:#c9a227">thestandardgloryshop@gmail.com</a><br>
+{{ t.contact }} <a href="mailto:aobeinc.27@gmail.com" style="color:#c9a227">aobeinc.27@gmail.com</a><br>
 <a href="/privacy?lang={{ lang }}" style="color:#c9a227">{{ t.privacy }}</a> · <a href="/terms?lang={{ lang }}" style="color:#c9a227">{{ t.terms }}</a></footer>
 <script>if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catch(function(){});}</script>
 <script>(function(){try{var i=new Image();i.src='https://aobestats.com/beacon?d='+location.hostname+'&p='+encodeURIComponent(location.pathname)+'&t='+Date.now();}catch(e){}})();</script>
@@ -3609,13 +3609,13 @@ PRIVACY_HTML = {
     policies.</p>
 
     <h3>If you email us</h3>
-    <p>If you write to thestandardgloryshop@gmail.com, we see your email
+    <p>If you write to aobeinc.27@gmail.com, we see your email
     address and what you wrote. We use them only to answer you.</p>
 
     <h3>Changes</h3>
     <p>If this policy ever changes, the new version will be posted on this
     page. Questions about privacy: write to
-    thestandardgloryshop@gmail.com.</p>
+    aobeinc.27@gmail.com.</p>
     </div>
     """,
     "es": """
@@ -3661,13 +3661,13 @@ PRIVACY_HTML = {
     sus propias políticas de privacidad.</p>
 
     <h3>Si nos escribes</h3>
-    <p>Si escribes a thestandardgloryshop@gmail.com, vemos tu dirección de
+    <p>Si escribes a aobeinc.27@gmail.com, vemos tu dirección de
     correo y lo que escribiste. Los usamos solo para responderte.</p>
 
     <h3>Cambios</h3>
     <p>Si esta política cambia algún día, la nueva versión se publicará en
     esta página. Preguntas sobre privacidad: escribe a
-    thestandardgloryshop@gmail.com.</p>
+    aobeinc.27@gmail.com.</p>
     </div>
     """,
 }
@@ -3699,7 +3699,7 @@ TERMS_HTML = {
     <h3>Subscriptions and payment</h3>
     <p>A subscription costs $7.77 a month or $77 a year. You are charged
     when you join, and then automatically at each renewal, until you
-    cancel. To cancel, email thestandardgloryshop@gmail.com and we will
+    cancel. To cancel, email aobeinc.27@gmail.com and we will
     stop your subscription — you will not be charged again once we have
     processed it. Payments are handled by Stripe on Stripe's own pages;
     we do not receive or store your card number. If you ever have a
@@ -3722,7 +3722,7 @@ TERMS_HTML = {
     <h3>Changes and contact</h3>
     <p>If these terms ever change, the new version will be posted on this
     page. Questions about anything here: write to
-    thestandardgloryshop@gmail.com.</p>
+    aobeinc.27@gmail.com.</p>
     </div>
     """,
     "es": """
@@ -3753,7 +3753,7 @@ TERMS_HTML = {
     <p>Una suscripción cuesta $7.77 al mes o $77 al año. Se te cobra
     cuando te unes, y después automáticamente en cada renovación, hasta
     que canceles. Para cancelar, escribe a
-    thestandardgloryshop@gmail.com y detendremos tu suscripción — no se
+    aobeinc.27@gmail.com y detendremos tu suscripción — no se
     te volverá a cobrar una vez que lo hayamos procesado. Los pagos los
     maneja Stripe en las páginas de Stripe; nosotros no recibimos ni
     guardamos tu número de tarjeta. Si alguna vez tienes una pregunta
@@ -3777,7 +3777,7 @@ TERMS_HTML = {
     <h3>Cambios y contacto</h3>
     <p>Si estos términos cambian algún día, la nueva versión se publicará
     en esta página. Preguntas sobre cualquier cosa aquí: escribe a
-    thestandardgloryshop@gmail.com.</p>
+    aobeinc.27@gmail.com.</p>
     </div>
     """,
 }

@@ -32,7 +32,7 @@ An AI-led Bible study app built on Randy Payne's rules:
   **Without a key it never makes up an answer** — it shows the verses with a
   plain note that the guide is being connected.
 - Footer disclaimer (EN + ES) and the public support email
-  **thestandardgloryshop@gmail.com** (Randy's login email is never displayed).
+  **aobeinc.27@gmail.com** (Randy's login email is never displayed).
 
 ## Run it
 
